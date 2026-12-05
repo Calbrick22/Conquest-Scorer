@@ -548,7 +548,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible,label.btn:focus-v
 .rscs h4{grid-column:1/-1;margin:8px 0 0;font-size:var(--xs);font-weight:600;color:var(--mute)}
 .rscs .chk{min-height:44px;font-weight:500;padding:0 12px;gap:8px;line-height:1.25}.rscs .chk input{width:20px;height:20px}
 .rscs h4 .sbtn{margin-left:8px;min-height:30px;padding:0 10px}
-#lgmw[hidden]+#lgadm{margin-top:0}#league .acts .btn{white-space:normal;line-height:1.2;padding:8px 14px}
+#lgmw[hidden]+#lgadm{margin-top:0}#league .acts .btn,#syncp .acts .btn{white-space:normal;line-height:1.2;padding:8px 14px}
 .chk.rrec{margin-top:8px;font-weight:500;background:transparent;box-shadow:none;padding:0 4px;min-height:44px}
 #rres{margin-top:14px}#rres:empty{display:none}
 .rres{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center;padding:16px;border-radius:var(--rp);background:var(--g-hi);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(var(--goldg),.35)}
@@ -917,6 +917,10 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
     <div class="who" id="filt" aria-label="Filter by scenario"></div>
     <div class="past" id="pastall"></div>
   </section>
+  <section class="sec" id="syncsec" hidden>
+    <div class="sh"><h2>Sync</h2><span id="syncsub">Your results on all your devices</span></div>
+    <div class="glass pane" id="syncp"></div>
+  </section>
   <section class="sec">
     <div class="sh"><h2>Backup</h2><span>Keep your results safe</span></div>
     <div class="glass pane">
@@ -1235,7 +1239,7 @@ if(!S||!S.games)S={names:["Player 1","Player 2"],scen:null,games:{}};
 if(!Array.isArray(S.history))S.history=[];
 if(S.active===undefined)S.active=S.scen||null;
 if(!Array.isArray(S.facs))S.facs=["",""];
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof syncSoon==="function")syncSoon()};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nm=p=>(S.names[p]||"").trim()||`Player ${p+1}`;
@@ -1347,7 +1351,7 @@ function boardHTML(sc,g,i,mini){
 // ---------- Views ----------
 const VIEWS=["home","new","game","history","rulesv","league","lnew"];
 let curView=null;
-const activeId=()=>S.active&&S.games[S.active]?S.active:null;
+const activeId=()=>S.active&&S.games[S.active]&&hasPlay(S.games[S.active])?S.active:(SC.find(sc=>hasPlay(S.games[sc.id]))||{}).id||null;
 function show(v,title,sub){VIEWS.forEach(x=>$(x).hidden=x!==v);
   if(v!==curView){const m=$(v);m.classList.remove("enter");void m.offsetWidth;m.classList.add("enter");curView=v}
   $("htitle").textContent=title;$("hsub").textContent=sub;
@@ -1583,6 +1587,7 @@ function renderHistory(){
   const L=filt==="all"?A:A.filter(h=>h.scen===filt);
   $("hcount").textContent=A.length?`${L.length} game${L.length===1?"":"s"}`:"";
   $("pastall").innerHTML=pastHTML(L);
+  renderSync();
 }
 function renderRules(){
   show("rulesv","Rules","Scoring at a glance");
@@ -1815,10 +1820,115 @@ function randomise(){
 $("rgo").addEventListener("click",randomise);
 $("rres").addEventListener("click",e=>{const b=e.target.closest("button[data-r]");if(!b)return;if(b.dataset.r==="again")randomise();else if(rPick)startGame(rPick)});
 
+// ---------- Sync across devices ----------
+// Everything is encrypted here (AES-GCM) with a key derived from the secret in the
+// sync link; the server only sees opaque item keys and ciphertext.
+var SYNCK="conquest-sync",syncC=null,syncK=null,syncing=false,syncAgain=false,syncT=null,syncSt={st:"",msg:""};
+function syncCfg(){if(syncC===null){try{syncC=JSON.parse(localStorage.getItem(SYNCK))||false}catch(e){syncC=false}}return syncC||null}
+function saveSyncCfg(c){syncC=c||false;try{c?localStorage.setItem(SYNCK,JSON.stringify(c)):localStorage.removeItem(SYNCK)}catch(e){}}
+function syncSoon(){if(!syncCfg())return;clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
+const syncURL=()=>apiBase()&&apiBase()+"sync";
+async function sapi(body){const u=syncURL();if(!u)throw new Error("The sync server isn't set up.");
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),20000);let r;
+  try{r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:ctl.signal})}
+  catch(e){const x=new Error("Offline. Changes will sync when you're back online.");x.offline=true;throw x}finally{clearTimeout(tm)}
+  let d=null;try{d=await r.json()}catch(e){}
+  if(!r.ok){const e=new Error(d&&d.error||`Sync error (${r.status}).`);e.status=r.status;throw e}return d}
+const b64u=a=>{a=new Uint8Array(a);let s="";for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
+const unb64u=s=>{const b=atob(s.replace(/-/g,"+").replace(/_/g,"/"));const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
+const sha256=s=>crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));
+const rnd64=n=>b64u(crypto.getRandomValues(new Uint8Array(n)));
+async function syncKeys(c){if(syncK&&syncK.id===c.id)return syncK;
+  const key=await crypto.subtle.importKey("raw",await sha256("conquest-sync-enc:"+c.secret),"AES-GCM",false,["encrypt","decrypt"]);
+  return syncK={id:c.id,secret:c.secret,auth:b64u(await sha256("conquest-sync-auth:"+c.secret)),key,kc:{}}}
+async function itemKey(K,k){return K.kc[k]||(K.kc[k]=b64u(await sha256("conquest-sync-key:"+K.secret+":"+k)).slice(0,32))}
+async function seal(K,o){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},K.key,new TextEncoder().encode(JSON.stringify(o))));
+  const out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return b64u(out)}
+async function unseal(K,s){try{const b=unb64u(s);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},K.key,b.slice(12))))}catch(e){return null}}
+const hstr=s=>{let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(h2>>>0).toString(36)+(h1>>>0).toString(36)};
+// What gets synced: saved results, games in progress, player names/factions and draw settings, and your leagues.
+function syncMap(){const m={};
+  S.history.forEach(h=>{m["h:"+h.id]=h});
+  Object.entries(S.games).forEach(([id,g])=>{if(g&&(hasPlay(g)||g.from||g.lg))m["g:"+id]=g});
+  m.s={names:S.names,facs:S.facs,rnd:S.rnd||null};
+  S.leagues.forEach(l=>{m["l:"+l.token]={token:l.token,name:l.name,role:l.role,who:l.who||""}});
+  return m}
+const okRec=h=>h&&typeof h.id==="string"&&typeof h.at==="string"&&byId(h.scen)&&Array.isArray(h.r)&&h.r.length===10&&Array.isArray(h.names)&&Array.isArray(h.t);
+function applySync(k,p){const i=k.indexOf(":"),t=i<0?k:k.slice(0,i),id=k.slice(i+1);
+  if(t==="h"){const j=S.history.findIndex(h=>h.id===id);if(p.del){if(j>=0)S.history.splice(j,1)}else if(okRec(p.v)){if(j>=0)S.history[j]=p.v;else S.history.push(p.v)}}
+  else if(t==="g"){if(!byId(id))return;if(p.del||!p.v||!Array.isArray(p.v.r)){delete S.games[id];if(S.scen===id){S.scen=null;S.view="home";toast("That game was finished or cleared on another device.")}}else S.games[id]=p.v}
+  else if(t==="s"){if(!p.del&&p.v){if(Array.isArray(p.v.names))S.names=p.v.names;if(Array.isArray(p.v.facs))S.facs=p.v.facs;if(p.v.rnd&&Array.isArray(p.v.rnd.ex))S.rnd=p.v.rnd}}
+  else if(t==="l"){const j=S.leagues.findIndex(l=>l.token===id);if(p.del){if(j>=0)S.leagues.splice(j,1);delete S.lgc[id]}else if(p.v&&p.v.token===id){if(j>=0)Object.assign(S.leagues[j],p.v);else S.leagues.push(p.v)}}}
+function setSync(st,msg){syncSt={st,msg:msg||""};if(curView==="history")renderSync()}
+async function syncNow(){const c=syncCfg();if(!c)return;if(syncing){syncAgain=true;return}syncing=true;clearTimeout(syncT);setSync("busy");
+  try{const K=await syncKeys(c);c.known=c.known||{};c.touched=c.touched||{};
+    // note what changed here since the last sync (for "newest edit wins")
+    let L=syncMap();const now=Date.now(),hashOf=k=>L[k]===undefined?"del":hstr(JSON.stringify(L[k]));
+    for(const k of new Set([...Object.keys(L),...Object.keys(c.known)])){const h=hashOf(k),kn=c.known[k];if(!(kn?kn.h===h:h==="del")){if(!c.touched[k])c.touched[k]=now}else delete c.touched[k]}
+    // pull
+    let since=c.since||0,more=true,changed=false;
+    while(more){const d=await sapi({action:"pull",id:c.id,auth:K.auth,since});
+      for(const it of d.items){const p=await unseal(K,it.data);if(!p||typeof p.k!=="string")continue;
+        const rh=p.del?"del":hstr(JSON.stringify(p.v)),kn=c.known[p.k];if(kn&&kn.h===rh)continue;
+        const lh=hashOf(p.k);if(lh===rh){c.known[p.k]={h:rh,u:p.u};delete c.touched[p.k];continue}
+        if(c.touched[p.k]&&c.touched[p.k]>p.u)continue;
+        applySync(p.k,p);c.known[p.k]={h:rh,u:p.u};delete c.touched[p.k];changed=true}
+      since=Math.max(since,d.max||0);more=d.more}
+    c.since=Math.max(0,since-25);
+    if(changed){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}L=syncMap()}
+    // push
+    const out=[];
+    for(const k of new Set([...Object.keys(L),...Object.keys(c.known)])){const h=hashOf(k),kn=c.known[k];if(kn?kn.h===h:h==="del")continue;
+      const u=c.touched[k]||now;out.push({k,h,u,p:h==="del"?{k,u,del:true}:{k,u,v:L[k]}})}
+    for(let i=0;i<out.length;i+=40){const part=out.slice(i,i+40);
+      const items=await Promise.all(part.map(async o=>({k:await itemKey(K,o.k),data:await seal(K,o.p)})));
+      await sapi({action:"push",id:c.id,auth:K.auth,items});part.forEach(o=>{c.known[o.k]={h:o.h,u:o.u};delete c.touched[o.k]});saveSyncCfg(c)}
+    c.last=Date.now();saveSyncCfg(c);setSync("ok");
+    if(changed&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)))render()}
+  catch(e){saveSyncCfg(c);
+    if(e.status===404&&syncCfg()){saveSyncCfg(null);syncK=null;setSync("");toast("Sync was turned off: the synced copy was deleted, or the link isn't valid. Your results are still on this device.");render()}
+    else setSync(e.offline?"off":"err",e.message)}
+  finally{syncing=false;if(syncAgain){syncAgain=false;syncSoon()}}}
+const syncLink=c=>location.origin+location.pathname+"#sync="+c.id+"."+c.secret;
+const ago=t=>{if(!t)return"never";const s=(Date.now()-t)/1000;return s<60?"just now":s<3600?`${Math.round(s/60)} min ago`:s<86400?`${Math.round(s/3600)} h ago`:fmtDate(new Date(t).toISOString())};
+function renderSync(){const on=!!syncURL()&&!!(window.crypto&&crypto.subtle);$("syncsec").hidden=!on;if(!on)return;const c=syncCfg();
+  if(!c){$("syncp").innerHTML=`<p class="hint" style="margin:0">Keep your results, games in progress, notes and leagues the same on your phone, tablet and computer. Everything is encrypted on your device before it's uploaded, so only your devices can read it.</p>
+    <div class="acts" style="margin-top:14px"><button class="btn pri" data-sy="on">Turn on sync</button><button class="btn" data-sy="join">I have a sync link</button></div>`;return}
+  const st=syncSt.st,[cls,lab]=st==="busy"?["act","Syncing…"]:st==="err"?["bad","Problem"]:st==="off"?["","Offline"]:["ok","On"];
+  $("syncp").innerHTML=`<p class="lnote"><span class="st ${cls}">${lab}</span> Last synced ${ago(c.last)}${syncSt.msg&&st!=="ok"?`<br><small style="color:var(--mute)">${esc(syncSt.msg)}</small>`:""}</p>
+    <div class="acts"><button class="btn pri" data-sy="add">Add a device</button><button class="btn" data-sy="now">Sync now</button></div>
+    <div class="acts" style="margin-top:8px"><button class="btn" data-sy="leave">Turn off on this device</button><button class="btn del" data-sy="wipe">Delete synced copy</button></div>
+    <p class="hint">Anyone with your sync link can see and change your results, so only open it on your own devices. Keep it somewhere safe: without it or one of your devices, the synced copy can't be recovered.</p>`}
+async function syncStart(c,join){saveSyncCfg({id:c.id,secret:c.secret,since:0,known:{},touched:{}});syncK=null;setSync("busy");
+  await syncNow();if(syncCfg()&&syncSt.st==="ok")toast(join?"This device is now synced.":"Sync is on. Tap Add a device to link your other devices.")}
+function syncJoin(raw){const m=String(raw).match(/sync=([\w-]{16,40})\.([\w-]{40,64})/);if(!m){toast("That doesn't look like a sync link.");return false}
+  const c=syncCfg(),go=()=>syncStart({id:m[1],secret:m[2]},true);
+  if(c&&c.id===m[1]){toast("This device is already synced with that link.");return}
+  if(c)ask("This device already syncs with a different link. Switch to the new one? Results already on this device stay here and are added to the new synced copy.",go,"Switch");
+  else ask("Sync this device? Results on this device and in your synced copy will be combined.",go,"Sync this device")}
+$("syncp").addEventListener("click",async e=>{const b=e.target.closest("button[data-sy]");if(!b)return;const a=b.dataset.sy,c=syncCfg();
+  if(a==="on"){b.disabled=true;try{const n={id:rnd64(16),secret:rnd64(32)},K=await syncKeys(n);await sapi({action:"create",id:n.id,auth:K.auth});await syncStart(n,false)}catch(err){toast(err.message)}finally{b.disabled=false}}
+  if(a==="join")fdlg("<b>Sync this device</b><br><small>Paste the sync link from one of your other devices (History, Sync, Add a device).</small>",'<input class="inp" id="fdin" autocomplete="off" placeholder="Paste your sync link">',"Continue",()=>{const v=$("fdin").value;setTimeout(()=>syncJoin(v),0)});
+  if(a==="now")syncNow();
+  if(a==="add"&&c){const link=syncLink(c);
+    fdlg("<b>Add a device</b><br><small>Open this link on your other phone, tablet or computer. It's like a password: don't share it with anyone else.</small>",`<div class="lst" style="word-break:break-all">${esc(link)}</div><div class="acts"><button class="btn" id="sycp">Copy link</button>${navigator.share?'<button class="btn" id="sysh">Share</button>':""}</div>`,null,null);
+    $("sycp").onclick=async()=>{try{await navigator.clipboard.writeText(link);toast("Sync link copied")}catch(err){toast("Couldn't copy. Select the link above and copy it.")}};
+    if($("sysh"))$("sysh").onclick=()=>navigator.share({title:"Conquest sync link",url:link}).catch(()=>{})}
+  if(a==="leave")ask("Turn off sync on this device? Your results stay on this device and in the synced copy; this device just stops syncing.",()=>{saveSyncCfg(null);syncK=null;setSync("");render();toast("Sync is off on this device")},"Turn off");
+  if(a==="wipe")ask("Delete the synced copy? Sync stops on all your devices. Each device keeps the results it already has.",async()=>{try{const K=await syncKeys(c);await sapi({action:"delete",id:c.id,auth:K.auth});saveSyncCfg(null);syncK=null;setSync("");render();toast("Synced copy deleted")}catch(err){toast(err.message)}},"Delete");
+});
+addEventListener("hashchange",()=>{if(/sync=/.test(location.hash)){const h=location.hash;history.replaceState(null,"",location.pathname+location.search);syncJoin(h)}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncNow()});
+addEventListener("online",()=>syncNow());
+setInterval(()=>{if(document.visibilityState==="visible"&&!syncing)syncNow()},60000);
+{const h=location.hash;if(/sync=/.test(h)){history.replaceState(null,"",location.pathname+location.search);setTimeout(()=>syncJoin(h),300)}else setTimeout(syncNow,500)}
+
 // ---------- League ----------
 // League server (Vercel function + Neon). Empty: use api/league on the same site as the app.
 const API_URL="https://conquest-scorer.vercel.app";
-const leagueAPI=()=>API_URL?API_URL.replace(/\/$/,"")+"/api/league":location.hostname.endsWith("github.io")?null:"api/league";
+const apiBase=()=>API_URL?API_URL.replace(/\/$/,"")+"/api/":location.hostname.endsWith("github.io")?null:"api/";
+const leagueAPI=()=>apiBase()&&apiBase()+"league";
 if(!Array.isArray(S.leagues))S.leagues=[];
 if(!S.lgc||typeof S.lgc!=="object")S.lgc={};
 let lgErr=null,lgBusy=false,LD=null,fdOk=null;

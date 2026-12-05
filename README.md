@@ -50,6 +50,19 @@ without it; the Leagues section on Home only appears once it's connected.
   once the opponent confirms them; army lists stay hidden until both players
   in a game have locked theirs.
 
+## Sync across devices
+`api/sync.js` (same Vercel project and database) keeps a person's results, games
+in progress, names, draw settings and leagues the same on all their devices.
+Turn it on under History, Sync; "Add a device" gives a link (`…#sync=ID.SECRET`).
+
+- Everything is encrypted in the browser (AES-GCM) with a key derived from the
+  secret in the link. The server only stores opaque item keys and ciphertext
+  (tables `cl_sync_spaces`, `cl_sync_items`) and never sees the key.
+- Each result, game and league is a separate item, so devices merge rather than
+  overwrite; if the same item changed on two devices, the newer change wins.
+  Deletes sync too. Display size and the sync link itself stay per device.
+- Losing every device and the link means the synced copy can't be decrypted.
+
 ### Testing locally
 ```
 npm install
