@@ -82,8 +82,7 @@ function roundRobin(ids, legs) {
 
 // ---------- notifications ----------
 let webpush, vapidKeys;
-// web-push is an ES module, so load it with import() rather than require().
-const wp = async () => webpush || (webpush = (m => m.default || m)(await import("web-push")));
+const wp = async () => webpush || (webpush = require("web-push"));
 async function vapid() {
   if (vapidKeys) return vapidKeys;
   let r = await q("SELECT v FROM cl_config WHERE k='vapid'");
