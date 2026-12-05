@@ -868,7 +868,7 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
     </div>
   </section>
   <section class="sec">
-    <div class="sh"><h2>Display size</h2><span>Make text and buttons bigger</span></div>
+    <div class="sh"><h2>Display size</h2><span>Make everything smaller or bigger</span></div>
     <div class="glass pane">
       <div class="who" id="zoomc" role="group" aria-label="Display size"></div>
       <p class="hint">Saved on this device. Useful if the installed app looks smaller than the page did in your browser.</p>
@@ -1607,7 +1607,7 @@ $("wake").addEventListener("click",()=>{S.wake=!S.wake;save();updWake();if(S.wak
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")grabWake()});
 
 // ---------- Display size ----------
-const ZOOMS=[[1,"Standard"],[1.1,"Large"],[1.2,"Larger"]];
+const ZOOMS=[[.8,"80%"],[.9,"90%"],[1,"100%"],[1.1,"110%"],[1.2,"120%"]];
 function applyZoom(){const z=ZOOMS.some(([v])=>v===S.zoom)?S.zoom:1;document.documentElement.style.zoom=z===1?"":String(z);document.documentElement.classList.toggle("zl",z>1);
   $("zoomc").innerHTML=ZOOMS.map(([v,l])=>`<button data-z="${v}" class="${v===z?"on":""}" aria-pressed="${v===z}">${l}</button>`).join("");
   placeInd();if(typeof drawChart==="function")drawChart()}
