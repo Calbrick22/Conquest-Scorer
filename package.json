@@ -2,8 +2,11 @@
   "name": "conquest-scorer",
   "private": true,
   "description": "Conquest Scenario Scorer: static app plus the league API (Vercel function backed by Neon Postgres).",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "web-push": "^4.0.0"
   }
 }

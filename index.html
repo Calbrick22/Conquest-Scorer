@@ -548,7 +548,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible,label.btn:focus-v
 .rscs h4{grid-column:1/-1;margin:8px 0 0;font-size:var(--xs);font-weight:600;color:var(--mute)}
 .rscs .chk{min-height:44px;font-weight:500;padding:0 12px;gap:8px;line-height:1.25}.rscs .chk input{width:20px;height:20px}
 .rscs h4 .sbtn{margin-left:8px;min-height:30px;padding:0 10px}
-#lgmw[hidden]+#lgadm{margin-top:0}#league .acts .btn,#syncp .acts .btn{white-space:normal;line-height:1.2;padding:8px 14px}
+#lgmw[hidden]+#lgadm{margin-top:0}.npane{padding:12px 14px;margin-bottom:14px}.nrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.nrow>span{flex:1 1 200px;min-width:0}.nrow .btn{flex:0 0 auto;min-height:40px;padding:0 18px}.nrow .sbtn{margin:0}.nrow small{display:block;color:var(--ink2);margin-top:2px;line-height:1.35}
+#league .acts .btn,#syncp .acts .btn{white-space:normal;line-height:1.2;padding:8px 14px}
 .chk.rrec{margin-top:8px;font-weight:500;background:transparent;box-shadow:none;padding:0 4px;min-height:44px}
 #rres{margin-top:14px}#rres:empty{display:none}
 .rres{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center;padding:16px;border-radius:var(--rp);background:var(--g-hi);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(var(--goldg),.35)}
@@ -944,6 +945,7 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
 
 <main class="wrap" id="league" hidden>
   <p class="editing" id="lgerr" hidden></p>
+  <div class="glass pane npane" id="lgnp" hidden></div>
   <section id="lgmw">
     <div class="sh"><h2>Your matches</h2><span id="lgmsub"></span></div>
     <div class="list" id="lgm"></div>
@@ -1975,6 +1977,7 @@ function renderLeague(){
   show("league",v?v.league.name:e.name||"League",lgBusy?"Updating…":v?(v.role==="admin"?"Organiser view":`Playing as ${lgWho(v)}`):"");
   $("lgerr").hidden=!lgErr;$("lgerr").textContent=lgErr||"";
   ["lgmw","lgadm"].forEach(x=>$(x).hidden=true);$("lgdel").hidden=true;
+  renderPush(tok,v);
   if(!v){$("lgt").innerHTML="";$("lgf").innerHTML=lgBusy?"":'<p class="empty glass">Nothing loaded yet. Tap Refresh to try again.</p>';$("lgtsub").textContent=$("lgfsub").textContent="";return}
   const admin=v.role==="admin",P=v.league.points;
   // my matches
@@ -2016,6 +2019,45 @@ function renderLeague(){
         <div class="fxs"><span class="st ${cls}">${lab}</span>${admin?`<span class="fxa">${m.lists.text?`<button class="sbtn" data-la="lists" data-m="${m.id}">Lists</button>`:""}${m.status==="disputed"?`<button class="sbtn" data-la="why" data-m="${m.id}">Why</button>`:""}<button class="sbtn" data-la="set" data-m="${m.id}">Set score</button>${m.status!=="open"||m.lists.locked.some(Boolean)?`<button class="sbtn" data-la="reset" data-m="${m.id}">Reset</button>`:""}</span>`:m.result&&m.result.r?`<span class="fxa"><button class="sbtn" data-la="card" data-m="${m.id}">Scorecard</button></span>`:""}</div></div>`}).join("")}
       ${bye.length?`<div class="fxm"><span style="color:var(--mute)">Bye: ${bye.map(p=>esc(p.name)).join(", ")}</span></div>`:""}</div>`}).join("");
 }
+// ---------- League notifications (web push) ----------
+const PUSHK="conquest-push";
+const pushCfg=()=>{try{return JSON.parse(localStorage.getItem(PUSHK))||{on:{},no:{}}}catch(e){return{on:{},no:{}}}};
+const savePush=c=>{try{localStorage.setItem(PUSHK,JSON.stringify(c))}catch(e){}};
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+const pushOK=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window&&(location.protocol==="https:"||location.hostname==="localhost");
+let pushBusy=false;
+function renderPush(tok,v){const el=$("lgnp"),c=pushCfg(),on=!!c.on[tok];
+  if(!v){el.hidden=true;return}
+  const who=v.role==="admin"?"when a result is disputed":"when your opponent sends or confirms a result, locks a list, or the organiser changes your match";
+  let h;
+  if(on&&Notification.permission!=="granted"){delete c.on[tok];savePush(c)}
+  if(c.on[tok])h=`<div class="nrow"><span><b>Notifications on</b><small>On this device, ${who}.</small></span><button class="sbtn" data-pn="off"${pushBusy?" disabled":""}>Turn off</button></div>`;
+  else if(c.no[tok])h=`<div class="nrow"><span><b>Notifications off</b></span><button class="sbtn" data-pn="on"${pushBusy?" disabled":""}>Turn on</button></div>`;
+  else if(!pushOK())h=isIOS&&!(matchMedia("(display-mode: standalone)").matches||navigator.standalone)?`<div class="nrow"><span><b>Want notifications?</b><small>On iPhone, add Conquest to your Home Screen first (Share, then Add to Home Screen), then open the league from there.</small></span><button class="sbtn" data-pn="no">Not now</button></div>`:"";
+  else if(Notification.permission==="denied")h=`<div class="nrow"><span><b>Notifications are blocked</b><small>Allow notifications for this site in your browser settings to get league updates.</small></span><button class="sbtn" data-pn="no">Hide</button></div>`;
+  else h=`<div class="nrow"><span><b>Get notified</b><small>A notification on this device ${who}.</small></span><button class="btn pri" data-pn="on"${pushBusy?" disabled":""}>Turn on</button><button class="sbtn" data-pn="no">Not now</button></div>`;
+  el.innerHTML=h||"";el.hidden=!h}
+async function pushSub(){const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(!sub){const{key}=await api({action:"push_key"});sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64u(key)})}
+  return sub}
+async function pushOn(tok){if(!pushOK()){toast("This browser can't show notifications.");return}
+  pushBusy=true;render();
+  try{const p=await Notification.requestPermission();
+    if(p!=="granted"){toast(p==="denied"?"Notifications are blocked. Allow them in your browser settings.":"Notifications weren't allowed.");return}
+    const sub=await pushSub();await api({action:"push_on",token:tok,sub:sub.toJSON(),app:location.origin+location.pathname});
+    const c=pushCfg();c.on[tok]=1;delete c.no[tok];savePush(c);toast("Notifications on for this league")}
+  catch(e){toast(e.message||"Couldn't turn notifications on.")}
+  finally{pushBusy=false;render()}}
+async function pushOff(tok){pushBusy=true;render();const c=pushCfg();
+  try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+    if(sub){await api({action:"push_off",token:tok,endpoint:sub.endpoint}).catch(()=>{});
+      delete c.on[tok];if(!Object.keys(c.on).length)await sub.unsubscribe().catch(()=>{})}}
+  catch(e){}
+  delete c.on[tok];c.no[tok]=1;savePush(c);pushBusy=false;render();toast("Notifications off for this league")}
+$("lgnp").addEventListener("click",e=>{const b=e.target.closest("button[data-pn]");if(!b||!S.lgcur)return;const a=b.dataset.pn;
+  if(a==="on")pushOn(S.lgcur);else if(a==="off")pushOff(S.lgcur);else{const c=pushCfg();c.no[S.lgcur]=1;savePush(c);render()}});
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{const u=e.data&&e.data.open;if(typeof u!=="string")return;
+  const m=u.match(/#league=([\w-]{16,64})/);if(m){location.hash="league="+m[1]}});
 // form dialog
 function fdlg(title,html,yes,ok){$("fdh").innerHTML=title;$("fdb").innerHTML=html;$("fdyes").textContent=yes||"OK";$("fdyes").hidden=!ok;$("fdno").textContent=ok?"Cancel":"Close";fdOk=ok;
   $("fdlg").classList.add("show");setTimeout(()=>{const f=$("fdb").querySelector("textarea,input");if(f)f.focus()},60)}
@@ -2067,7 +2109,7 @@ $("league").addEventListener("click",async e=>{
 });
 $("league").addEventListener("change",e=>{const s=e.target.closest("select[data-rs]");if(s)act({action:"set_scenario",round:+s.dataset.rs,scenario:s.value},"Scenario changed")});
 $("lgref").addEventListener("click",()=>refreshLeague(S.lgcur));
-$("lgrm").addEventListener("click",()=>ask("Remove this league from this device? The league itself isn't deleted, and you can open it again from your link.",()=>{S.leagues=S.leagues.filter(l=>l.token!==S.lgcur);delete S.lgc[S.lgcur];S.lgcur=null;go("home")},"Remove"));
+$("lgrm").addEventListener("click",()=>ask("Remove this league from this device? The league itself isn't deleted, and you can open it again from your link.",()=>{if(pushCfg().on[S.lgcur])pushOff(S.lgcur);S.leagues=S.leagues.filter(l=>l.token!==S.lgcur);delete S.lgc[S.lgcur];S.lgcur=null;go("home")},"Remove"));
 $("lgdel").addEventListener("click",()=>ask("Delete this league for everyone? All fixtures, results and lists are removed and the links stop working. This can't be undone.",async()=>{
   try{await api({action:"delete_league",token:S.lgcur});S.leagues=S.leagues.filter(l=>l.token!==S.lgcur);delete S.lgc[S.lgcur];S.lgcur=null;go("home");toast("League deleted")}catch(e){toast(e.message)}},"Delete league"));
 $("lglist").addEventListener("click",e=>{const b=e.target.closest("button[data-tok]");if(b)openLeague(b.dataset.tok)});

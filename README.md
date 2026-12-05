@@ -50,6 +50,12 @@ without it; the Leagues section on Home only appears once it's connected.
   once the opponent confirms them; army lists stay hidden until both players
   in a game have locked theirs.
 
+### League notifications
+
+Each player can turn on notifications per league, per device, from the league screen. They're told when an opponent sends, confirms or disputes a result, locks an army list, or when the organiser sets a score, resets a match or changes a round's scenario. The organiser is told about disputes. Tapping a notification opens the league.
+
+This uses standard web push, so it works on Android (Chrome, Firefox, Edge) and desktop browsers. On iPhone it needs iOS 16.4 or later and the app added to the Home Screen. The server creates its own push key pair on first use and keeps it in the `cl_config` table, so there's nothing to set up. Optionally set `VAPID_SUBJECT` (a `mailto:` or https address) in Vercel. Subscriptions live in `cl_push` and are deleted with their league, or when the push service says they've expired.
+
 ## Sync across devices
 `api/sync.js` (same Vercel project and database) keeps a person's results, games
 in progress, names, draw settings and leagues the same on all their devices.

@@ -5,12 +5,18 @@
 
    Every request is POST {action, ...}. There are no accounts: each player has a
    secret link token, and the organiser has a separate admin token.
-   Optional: set CREATE_KEY to require a key before anyone can create a league. */
+   Optional: set CREATE_KEY to require a key before anyone can create a league.
+
+   Notifications: web push. The VAPID key pair is generated on first use and kept
+   in cl_config, so there is nothing to set up. Pushes only go to the browsers'
+   own push services (see PUSH_HOSTS). */
 const { Pool } = require("pg");
 const crypto = require("crypto");
 
 // Keep in step with the scenario ids in index.html.
 const SCENARIOS = ["sad","wow","cur","foc","btl","dac","dfl","bko","ech","flh","ofb","mle","bul","fst","t2h","mls","gtd","h2h","brk","mae","pin"];
+const NAMES = {sad:"Seek and Destroy",wow:"Wheel of War",cur:"Cursed Sanctuaries",foc:"Flames of Conquest",btl:"Break the Line",dac:"Divide and Conquer",dfl:"Declined Flank",bko:"Breakout",ech:"Echelon",flh:"Forlorn Hope",ofb:"Off-Balance",mle:"Melee",bul:"Bulwark",fst:"Foresight",t2h:"Head-to-Head",mls:"Maelstorm",gtd:"Grind Them Down",h2h:"Head to Head",brk:"Breakthrough",mae:"Maelstrom",pin:"Pincer Attack"};
+const PUSH_HOSTS = /^(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|[\w.-]+\.push\.services\.mozilla\.com|web\.push\.apple\.com|[\w.-]+\.push\.apple\.com|[\w.-]+\.notify\.windows\.com)$/;
 const MAX_PLAYERS = 24, MAX_LIST = 20000, MAX_RESULT = 120000;
 
 let pool, ready;
@@ -33,6 +39,11 @@ CREATE TABLE IF NOT EXISTS cl_matches(
   round int NOT NULL, p1 text NOT NULL, p2 text NOT NULL, status text NOT NULL DEFAULT 'open',
   t1 int, t2 int, result jsonb, submitted_by text, submitted_at timestamptz, confirmed_at timestamptz,
   note text, list1 text, list1_at timestamptz, list2 text, list2_at timestamptz);
+CREATE TABLE IF NOT EXISTS cl_config(k text PRIMARY KEY, v text NOT NULL);
+CREATE TABLE IF NOT EXISTS cl_push(
+  endpoint text NOT NULL, holder text NOT NULL, league_id text NOT NULL REFERENCES cl_leagues(id) ON DELETE CASCADE,
+  sub jsonb NOT NULL, app_url text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(endpoint, holder));
+CREATE INDEX IF NOT EXISTS cl_push_league ON cl_push(league_id);
 CREATE INDEX IF NOT EXISTS cl_players_league ON cl_players(league_id);
 CREATE INDEX IF NOT EXISTS cl_matches_league ON cl_matches(league_id);`;
 const ensure = () => ready || (ready = q(SCHEMA).catch(e => { ready = null; throw e; }));
@@ -68,6 +79,38 @@ function roundRobin(ids, legs) {
   if (legs === 2) rounds.push(...rounds.map(p => p.map(([x, y]) => [y, x])));
   return rounds;
 }
+
+// ---------- notifications ----------
+let webpush, vapidKeys;
+const wp = () => webpush || (webpush = require("web-push"));
+async function vapid() {
+  if (vapidKeys) return vapidKeys;
+  let r = await q("SELECT v FROM cl_config WHERE k='vapid'");
+  if (!r.rows[0]) { await q("INSERT INTO cl_config(k,v) VALUES('vapid',$1) ON CONFLICT DO NOTHING", [JSON.stringify(wp().generateVAPIDKeys())]); r = await q("SELECT v FROM cl_config WHERE k='vapid'"); }
+  return (vapidKeys = JSON.parse(r.rows[0].v));
+}
+// Send a notification to some players (ids) and/or "admin". Never throws, never takes more than ~6s.
+async function notify(leagueId, holders, msg) {
+  try {
+    const hs = [...new Set(holders.filter(Boolean).map(h => h === "admin" ? "admin:" + leagueId : h))];
+    if (!hs.length) return;
+    const r = await q(`SELECT p.endpoint, p.sub, p.app_url, COALESCE(pl.token, l.admin_token) AS token FROM cl_push p
+      JOIN cl_leagues l ON l.id=p.league_id LEFT JOIN cl_players pl ON pl.id=p.holder WHERE p.league_id=$1 AND p.holder = ANY($2)`, [leagueId, hs]);
+    if (!r.rows.length) return;
+    const v = await vapid(), opts = { vapidDetails: { subject: process.env.VAPID_SUBJECT || "https://github.com/Calbrick22/Conquest-Scorer", publicKey: v.publicKey, privateKey: v.privateKey }, TTL: 3 * 86400, timeout: 5000 };
+    const send = row => {
+      const body = JSON.stringify({ ...msg, url: row.app_url + "#league=" + row.token });
+      if (process.env.PUSH_MOCK_FILE) { require("fs").appendFileSync(process.env.PUSH_MOCK_FILE, JSON.stringify({ endpoint: row.endpoint, ...JSON.parse(body) }) + "\n"); return Promise.resolve(); }
+      return wp().sendNotification(row.sub, body, opts).catch(e => {
+        if (e.statusCode === 404 || e.statusCode === 410) return q("DELETE FROM cl_push WHERE endpoint=$1", [row.endpoint]);
+        console.error("push failed", e.statusCode || e.message);
+      });
+    };
+    await Promise.race([Promise.all(r.rows.map(send)), new Promise(ok => setTimeout(ok, 6000))]);
+  } catch (e) { console.error("notify", e); }
+}
+const names = async id => Object.fromEntries((await q("SELECT id,name FROM cl_players WHERE league_id=$1", [id])).rows.map(p => [p.id, p.name]));
+const score = (N, m, t) => `${N[m.p1]} ${t[0]}–${t[1]} ${N[m.p2]}`;
 
 async function whoIs(tok) {
   if (typeof tok !== "string" || tok.length < 16 || tok.length > 64) fail(404, "This league link isn't valid.");
@@ -165,49 +208,62 @@ const ACTIONS = {
       facs: Array.isArray(res.facs) ? res.facs.slice(0, 2).map(f => str(f, 28, "Faction")) : null, at: typeof res.at === "string" ? res.at.slice(0, 40) : null };
     const json = JSON.stringify(result); if (json.length > MAX_RESULT) fail(413, "That result is too large to submit.");
     await q("UPDATE cl_matches SET status='submitted',t1=$2,t2=$3,result=$4,submitted_by=$5,submitted_at=now(),confirmed_at=NULL,note=NULL WHERE id=$1", [m.id, t[0], t[1], json, me]);
+    const N = await names(league.id);
+    await notify(league.id, [m.p1 === me ? m.p2 : m.p1], { title: league.name, body: `${N[me]} sent a result for round ${m.round}: ${score(N, m, t)}. Tap to confirm or dispute it.`, tag: "m" + m.id });
     return view(b.token);
   },
 
   async confirm(b) {
-    const { m, me } = await myMatch(b);
+    const { m, me, league } = await myMatch(b);
     if (m.status !== "submitted") fail(409, "There's no submitted result to confirm.");
     if (m.submitted_by === me) fail(409, "Your opponent has to confirm the result you submitted.");
     await q("UPDATE cl_matches SET status='confirmed',confirmed_at=now() WHERE id=$1", [m.id]);
+    const N = await names(league.id);
+    await notify(league.id, [m.submitted_by], { title: league.name, body: `${N[me]} confirmed round ${m.round}: ${score(N, m, [m.t1, m.t2])}.`, tag: "m" + m.id });
     return view(b.token);
   },
 
   async dispute(b) {
-    const { m, me } = await myMatch(b);
+    const { m, me, league } = await myMatch(b);
     if (m.status !== "submitted") fail(409, "There's no submitted result to dispute.");
     if (m.submitted_by === me) fail(409, "You can't dispute your own result. Submit a corrected one instead.");
     const note = str(b.note, 500, "The note") || fail(400, "Say what's wrong with the result.");
     await q("UPDATE cl_matches SET status='disputed',note=$2 WHERE id=$1", [m.id, note]);
+    const N = await names(league.id);
+    await notify(league.id, [m.submitted_by], { title: league.name, body: `${N[me]} disputed your round ${m.round} result: "${note}"`, tag: "m" + m.id });
+    await notify(league.id, ["admin"], { title: `${league.name}: dispute`, body: `${N[me]} disputed ${N[m.p1]} v ${N[m.p2]} (round ${m.round}): "${note}"`, tag: "d" + m.id });
     return view(b.token);
   },
 
   async list(b) {
-    const { m, side } = await myMatch(b);
+    const { m, side, me, league } = await myMatch(b);
     if (m[`list${side}_at`]) fail(409, "Your list for this game is already locked.");
     const text = typeof b.text === "string" ? b.text.trim() : "";
     if (!text) fail(400, "Paste your army list first.");
     if (text.length > MAX_LIST) fail(413, "That list is too long.");
     await q(`UPDATE cl_matches SET list${side}=$2, list${side}_at=now() WHERE id=$1 AND list${side}_at IS NULL`, [m.id, text]);
+    const N = await names(league.id), opp = side === 1 ? m.p2 : m.p1, both = !!m[`list${3 - side}_at`];
+    await notify(league.id, [opp], { title: league.name, body: both ? `Army lists for round ${m.round} are revealed: you v ${N[me]}. Tap to see them.` : `${N[me]} locked their army list for round ${m.round}. Lock yours to reveal both.`, tag: "l" + m.id });
     return view(b.token);
   },
 
   async set_result(b) {
-    const { m } = await adminMatch(b);
+    const { m, league } = await adminMatch(b);
     const t = Array.isArray(b.t) ? b.t : []; int(t[0], 0, 999, "Score"); int(t[1], 0, 999, "Score");
     const keep = m.result && m.t1 === t[0] && m.t2 === t[1];
     await q("UPDATE cl_matches SET status='confirmed',t1=$2,t2=$3,result=$4,submitted_by='admin',submitted_at=COALESCE(submitted_at,now()),confirmed_at=now(),note=NULL WHERE id=$1",
       [m.id, t[0], t[1], keep ? JSON.stringify(m.result) : null]);
+    const N = await names(league.id);
+    await notify(league.id, [m.p1, m.p2], { title: league.name, body: `The organiser set the round ${m.round} result: ${score(N, m, t)}.`, tag: "m" + m.id });
     return view(b.token);
   },
 
   async reset_match(b) {
-    const { m } = await adminMatch(b);
+    const { m, league } = await adminMatch(b);
     await q(`UPDATE cl_matches SET status='open',t1=NULL,t2=NULL,result=NULL,submitted_by=NULL,submitted_at=NULL,confirmed_at=NULL,note=NULL
       ${b.lists ? ",list1=NULL,list1_at=NULL,list2=NULL,list2_at=NULL" : ""} WHERE id=$1`, [m.id]);
+    const N = await names(league.id);
+    await notify(league.id, [m.p1, m.p2], { title: league.name, body: `The organiser reset your round ${m.round} match (${N[m.p1]} v ${N[m.p2]})${b.lists ? ", including army lists" : ""}. It can be played and sent again.`, tag: "m" + m.id });
     return view(b.token);
   },
 
@@ -219,7 +275,32 @@ const ACTIONS = {
     if (used.rows[0]) fail(409, "A result has already been submitted in this round, so its scenario can't change.");
     const r = await q("UPDATE cl_rounds SET scenario=$3 WHERE league_id=$1 AND n=$2", [league.id, n, b.scenario]);
     if (!r.rowCount) fail(404, "That round isn't in this league.");
+    const ps = await q("SELECT p1,p2 FROM cl_matches WHERE league_id=$1 AND round=$2", [league.id, n]);
+    await notify(league.id, ps.rows.flatMap(x => [x.p1, x.p2]), { title: league.name, body: `Round ${n} is now ${NAMES[b.scenario]}.`, tag: "r" + n });
     return view(b.token);
+  },
+
+  async push_key() { return { key: (await vapid()).publicKey }; },
+
+  async push_on(b) {
+    const who = await whoIs(b.token), sub = b.sub || {}, keys = sub.keys || {};
+    let host; try { const u = new URL(sub.endpoint); if (u.protocol !== "https:") throw 0; host = u.hostname; } catch (e) { fail(400, "That notification subscription isn't valid."); }
+    if (!PUSH_HOSTS.test(host) && !(process.env.PUSH_MOCK_FILE && host === "push.test")) fail(400, "Notifications from this browser aren't supported.");
+    if (sub.endpoint.length > 1000 || typeof keys.p256dh !== "string" || typeof keys.auth !== "string" || keys.p256dh.length > 200 || keys.auth.length > 100) fail(400, "That notification subscription isn't valid.");
+    const app = typeof b.app === "string" ? b.app.split("#")[0] : "";
+    if (!/^https?:\/\/[^\s]{1,300}$/.test(app)) fail(400, "Missing app address.");
+    const holder = who.role === "admin" ? "admin:" + who.league.id : who.me;
+    await q(`INSERT INTO cl_push(endpoint,holder,league_id,sub,app_url) VALUES($1,$2,$3,$4,$5)
+      ON CONFLICT (endpoint,holder) DO UPDATE SET sub=EXCLUDED.sub, app_url=EXCLUDED.app_url`,
+      [sub.endpoint, holder, who.league.id, JSON.stringify({ endpoint: sub.endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } }), app]);
+    return { ok: true };
+  },
+
+  async push_off(b) {
+    const who = await whoIs(b.token);
+    const holder = who.role === "admin" ? "admin:" + who.league.id : who.me;
+    await q("DELETE FROM cl_push WHERE endpoint=$1 AND holder=$2", [String(b.endpoint || ""), holder]);
+    return { ok: true };
   },
 
   async delete_league(b) {
