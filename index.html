@@ -509,12 +509,46 @@ button:focus-visible,input:focus-visible,summary:focus-visible,label.btn:focus-v
 .kpi.hot .v{color:var(--win)}
 .who{display:flex;gap:4px;overflow-x:auto;padding:5px;margin:0 0 14px;scrollbar-width:none;border-radius:var(--rc);background:var(--g-sunk);box-shadow:inset 0 2px 10px rgba(0,0,0,.5),inset 0 -1px 0 rgba(255,255,255,.06);width:max-content;max-width:100%}
 .who::-webkit-scrollbar{display:none}
+.inp{width:100%;font:600 var(--m) var(--f-t);min-height:50px;padding:0 16px;border-radius:var(--rc);border:0;background:var(--g-sunk);color:var(--ink);box-shadow:inset 0 2px 10px rgba(0,0,0,.55),inset 0 -1px 0 rgba(255,255,255,.07)}
+.inp:focus{outline:2px solid var(--gold);outline-offset:2px}.inp.sm{min-height:40px;width:auto;max-width:100%;font-size:var(--s);padding:0 12px}
+.lgrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 44px;gap:8px;margin-bottom:8px}
+.lgrow .x{min-height:50px;border:0;border-radius:var(--rc);background:transparent;color:var(--mute);font-size:24px;cursor:pointer}.lgrow .x:disabled{opacity:.25;cursor:default}
+@media (max-width:600px){.lgrow{grid-template-columns:minmax(0,1fr) 44px}.lgrow .inp[data-k="f"]{grid-row:2;min-height:44px;font-weight:500;font-size:var(--s)}.lgrow{margin-bottom:14px}}
+.pts3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fl{display:flex;flex-direction:column;gap:8px;font-size:var(--s);font-weight:600;color:var(--ink2);margin-bottom:14px}
+.st{display:inline-block;font-size:var(--xs);font-weight:600;padding:4px 11px;border-radius:var(--rc);white-space:nowrap;background:var(--g-hi);color:var(--ink2)}
+.st.act{background:rgba(var(--goldg),.18);color:var(--gold)}.st.ok{background:rgba(79,227,176,.14);color:#4fe3b0}.st.bad{background:rgba(var(--p1g),.16);color:var(--p1)}
+.lglist{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))}
+.lgl{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;width:100%;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.lgl h3{font-size:var(--m);margin:0}.lgl small{color:var(--mute);font-size:var(--xs)}
+.lnote{font-size:var(--s);color:var(--ink2);margin:0 0 12px}.lnote.bad{color:#ffb3b8}
+.lsub{font-size:var(--xs);color:var(--mute);margin:-6px 0 12px}
+.lgt td:nth-child(2),.lgt th:nth-child(2){text-align:left}.lgt tbody tr{cursor:default}.lgt tr.me td{background:rgba(255,255,255,.12);color:var(--ink);font-weight:700}
+.fxr{padding:14px 18px;margin-bottom:10px}
+.fxr h3{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 10px;font-size:var(--s);margin:0 0 4px;align-items:center}
+.fxm{padding:10px 0;border-top:1px solid rgba(255,255,255,.06);font-size:var(--s)}
+.fxm .ln{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+.fxm .ln span{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fxm .ln span:last-child{text-align:right}
+.fxm .ln b{font-family:var(--f-d);white-space:nowrap;color:var(--ink2)}
+.fxs{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.fxa{display:flex;gap:6px}
+.sbtn{min-height:36px;padding:0 12px;border-radius:var(--rc);border:0;background:var(--g-hi);color:var(--ink2);font:600 var(--xs) var(--f-t);cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.sbtn:hover{color:var(--ink)}
+.plk{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid rgba(255,255,255,.06);font-size:var(--s)}
+.plk small{color:var(--mute)}
+#fdlg>div{max-width:560px;max-height:90vh;overflow:auto}
+#fdb textarea{display:block;width:100%;min-height:150px;font:500 var(--m)/1.5 var(--f-t);color:var(--ink);background:var(--g-sunk);border:0;border-radius:16px;padding:12px 14px;resize:vertical;box-shadow:inset 0 2px 10px rgba(0,0,0,.55)}
+#fdb textarea:focus{outline:2px solid var(--gold);outline-offset:2px}
+#fdb .lst{white-space:pre-wrap;overflow-wrap:break-word;max-height:38vh;overflow:auto;background:var(--g-sunk);padding:12px 14px;border-radius:14px;font:500 var(--s)/1.5 var(--f-t);margin:6px 0 14px;color:var(--ink)}
+#fdb h4{margin:0;font-size:var(--s)}#fdb .chk{margin-top:10px;justify-content:flex-start}
 .rgs{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
 .rgs .chk,.rscs .chk,.chk.rrec{justify-content:flex-start}.rgs .chk small{margin-left:auto}
 .rsel{padding:0;margin-top:6px}.rsel summary{font:600 var(--s) var(--f-t);min-height:48px;color:var(--ink2)}
-.rscs{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));padding:0 0 12px}
+.rscs{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));padding:0 0 12px}
 .rscs h4{grid-column:1/-1;margin:8px 0 0;font-size:var(--xs);font-weight:600;color:var(--mute)}
-.rscs .chk{min-height:44px;font-weight:500}
+.rscs .chk{min-height:44px;font-weight:500;padding:0 12px;gap:8px;line-height:1.25}.rscs .chk input{width:20px;height:20px}
+.rscs h4 .sbtn{margin-left:8px;min-height:30px;padding:0 10px}
+#lgmw[hidden]+#lgadm{margin-top:0}#league .acts .btn{white-space:normal;line-height:1.2;padding:8px 14px}
 .chk.rrec{margin-top:8px;font-weight:500;background:transparent;box-shadow:none;padding:0 4px;min-height:44px}
 #rres{margin-top:14px}#rres:empty{display:none}
 .rres{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center;padding:16px;border-radius:var(--rp);background:var(--g-hi);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(var(--goldg),.35)}
@@ -844,6 +878,12 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
     <div class="list ip" id="inprog"></div>
   </section>
 
+  <section class="sec" id="lgsec" hidden>
+    <div class="sh"><h2>Leagues</h2><span>Round-robin play with your group</span></div>
+    <div class="lglist" id="lglist"></div>
+    <div class="acts" style="margin-top:12px"><button class="btn" id="lgcreate">Create a league</button><button class="btn" id="lgjoin">Join with a link</button></div>
+  </section>
+
   <section class="sec">
     <div class="sh"><h2>Stats</h2><span id="statsfor"></span></div>
     <div class="who" id="who" aria-label="Show stats for"></div>
@@ -894,6 +934,58 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
     <div class="glass pane">
       <div class="who" id="zoomc" role="group" aria-label="Display size"></div>
       <p class="hint">Saved on this device, so each phone or tablet keeps its own size.</p>
+    </div>
+  </section>
+</main>
+
+<main class="wrap" id="league" hidden>
+  <p class="editing" id="lgerr" hidden></p>
+  <section id="lgmw">
+    <div class="sh"><h2>Your matches</h2><span id="lgmsub"></span></div>
+    <div class="list" id="lgm"></div>
+  </section>
+  <section class="sec" id="lgadm" hidden>
+    <div class="sh"><h2>Player links</h2><span>Send each player their own link</span></div>
+    <div class="glass pane" id="lglinks"></div>
+  </section>
+  <section class="sec">
+    <div class="sh"><h2>Table</h2><span id="lgtsub"></span></div>
+    <div class="glass pane"><div class="scroll"><table class="log lgt" id="lgt"></table></div></div>
+  </section>
+  <section class="sec">
+    <div class="sh"><h2>Fixtures</h2><span id="lgfsub"></span></div>
+    <div id="lgf"></div>
+  </section>
+  <section class="sec">
+    <div class="acts"><button class="btn" id="lgref">Refresh</button><button class="btn" id="lgrm">Remove from this device</button><button class="btn del" id="lgdel" hidden>Delete league</button></div>
+  </section>
+</main>
+
+<main class="wrap" id="lnew" hidden>
+  <section>
+    <div class="sh"><h2>League details</h2></div>
+    <div class="glass pane">
+      <label class="fl">League name<input class="inp" id="lgname" maxlength="40" autocomplete="off" placeholder="e.g. Winter League"></label>
+      <div class="fl">Each pair plays<div class="who" id="lglegs" role="group" aria-label="Each pair plays" style="margin:0"><button data-l="1">Once</button><button data-l="2">Twice</button></div></div>
+      <div class="fl" style="margin:0">Points<div class="pts3">
+        <label class="fl" style="margin:0;font-weight:500">Win<input class="inp" type="number" inputmode="numeric" min="0" max="10" data-pt="0"></label>
+        <label class="fl" style="margin:0;font-weight:500">Draw<input class="inp" type="number" inputmode="numeric" min="0" max="10" data-pt="1"></label>
+        <label class="fl" style="margin:0;font-weight:500">Loss<input class="inp" type="number" inputmode="numeric" min="0" max="10" data-pt="2"></label></div></div>
+    </div>
+  </section>
+  <section class="sec">
+    <div class="sh"><h2>Players</h2><span id="lgpc"></span></div>
+    <div class="glass pane"><div id="lgpl"></div><div class="acts" style="margin-top:6px"><button class="btn" id="lgadd">Add player</button></div></div>
+  </section>
+  <section class="sec">
+    <div class="sh"><h2>Scenarios</h2><span id="lgsc"></span></div>
+    <div class="glass pane"><p class="hint" style="margin:0 0 10px">Each round is given one of these at random. You can change a round's scenario later, until a result is in.</p><div class="rscs" id="lgscs"></div></div>
+  </section>
+  <section class="sec">
+    <div class="glass pane">
+      <p class="hint" id="lgprev" style="margin:0"></p>
+      <label class="fl" id="lgkeyw" hidden style="margin:14px 0 0">Organiser key<input class="inp" id="lgkey" autocomplete="off"></label>
+      <div class="acts" style="margin-top:14px"><button class="btn pri" id="lgmake">Create league</button></div>
     </div>
   </section>
 </main>
@@ -957,6 +1049,7 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
       </section>
       <section class="glass pane" id="pickw" hidden><div class="ph"><h2 id="pickh"></h2></div><p class="hint" id="picks" style="margin:-6px 0 14px"></p><div id="pick"></div></section>
       <div class="editing" id="editing" hidden></div>
+      <div class="editing" id="lgban" hidden></div>
       <section class="glass pane" id="ctrw"><div class="ph"><h2>Round events</h2><span>Units destroyed and bonuses</span></div><div id="ctr"></div></section>
     </div>
     <div class="col">
@@ -1003,6 +1096,7 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
 <button class="undo" id="undo" hidden aria-label="Undo last change"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
 <div class="dlg" id="sdlg" role="dialog" aria-modal="true" aria-labelledby="sdh"><div class="glass"><p id="sdh"><b>Copy this result</b><br><small>Long-press the text to select it, then paste it into your group chat.</small></p><textarea id="stxt" readonly rows="8"></textarea><div class="nav"><button class="btn pri" id="sclose">Done</button></div></div></div>
 <div class="dlg" id="ndlg" role="dialog" aria-modal="true" aria-labelledby="ndh"><div class="glass"><p id="ndh"><b>Notes</b><br><small id="ndsub"></small></p><div class="ntags" id="nedtags"></div><textarea id="nedtxt" rows="6" maxlength="4000" aria-label="Notes"></textarea><div class="nav"><button class="btn" id="ndno">Cancel</button><button class="btn pri" id="ndyes">Save notes</button></div></div></div>
+<div class="dlg" id="fdlg" role="dialog" aria-modal="true" aria-labelledby="fdh"><div class="glass"><p id="fdh"></p><div id="fdb"></div><div class="nav"><button class="btn" id="fdno">Cancel</button><button class="btn pri" id="fdyes">OK</button></div></div></div>
 <div id="sheet"></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="glass"><p id="dmsg"></p><div class="nav"><button class="btn" id="dno">Cancel</button><button class="btn pri" id="dyes">Clear</button></div></div></div>
 <div class="toast glass" id="toast" role="status"></div>
@@ -1251,7 +1345,7 @@ function boardHTML(sc,g,i,mini){
 }
 
 // ---------- Views ----------
-const VIEWS=["home","new","game","history","rulesv"];
+const VIEWS=["home","new","game","history","rulesv","league","lnew"];
 let curView=null;
 const activeId=()=>S.active&&S.games[S.active]?S.active:null;
 function show(v,title,sub){VIEWS.forEach(x=>$(x).hidden=x!==v);
@@ -1303,6 +1397,7 @@ function renderGame(){
   $("leadt").innerHTML=lead<0?"Scores level":`<b>${esc(nm(lead))}</b> leads by ${Math.abs(t[0]-t[1])} VP`;
   const rec=g.from&&S.history.find(h=>h.id===g.from);$("editing").hidden=!rec;
   if(rec)$("editing").textContent=`Editing a saved result from ${fmtDate(rec.at)}. Finish & save updates it.`;
+  $("lgban").hidden=!g.lg;if(g.lg)$("lgban").textContent=`League match: ${g.lg.league}, round ${g.lg.round}. Finish & save sends the result to your opponent to confirm.`;
   $("rounds").innerHTML=g.r.map((_,k)=>{let d="";if(pl[k]){const a=score(sc,g,k,0).tot,b=score(sc,g,k,1).tot;d=`<i class="w${a>b?1:b>a?2:0}"></i>`}
     return `<button class="${k===i?"on":""}" data-k="${k}" aria-label="Round ${k+1}">${k+1}${d}</button>`}).join("");
   $("rtitle").textContent=`Round ${i+1}`;$("bdh").textContent=`Victory points, round ${i+1}`;
@@ -1347,7 +1442,7 @@ function renderGame(){
   {const rb=$("rounds"),on=rb.querySelector(".on");if(on){const left=on.offsetLeft-(rb.clientWidth-on.offsetWidth)/2;if(Math.abs(rb.scrollLeft-left)>2)rb.scrollTo({left,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}}
 }
 const refocus=sel=>{const el=document.querySelector(sel);if(el&&!el.disabled)el.focus({preventScroll:true})};
-const render=()=>S.scen?(renderGame(),drawChart()):S.view==="new"?renderNew():S.view==="history"?renderHistory():S.view==="rulesv"?renderRules():renderHome();
+const render=()=>S.scen?(renderGame(),drawChart()):S.view==="new"?renderNew():S.view==="history"?renderHistory():S.view==="rulesv"?renderRules():S.view==="league"&&S.lgcur?renderLeague():S.view==="lnew"?renderLNew():renderHome();
 
 // ---------- Events ----------
 $("list").addEventListener("click",e=>{const b=e.target.closest(".sc");if(b)startGame(b.dataset.id)});
@@ -1500,7 +1595,7 @@ $("rgrid").addEventListener("click",e=>{const b=e.target.closest("button[data-id
 function pastHTML(H){
   return H.length?H.map(h=>{const sc=byId(h.scen);if(!sc)return"";
     const t=h.t,w=t[0]===t[1]?"Draw":`${esc(t[0]>t[1]?h.names[0]:h.names[1])} won`;
-    return `<div class="pg glass"><div class="top"><h3>${sc.name}</h3><span class="win">${w}</span></div><div class="meta">${srcName(sc.src)} · ${fmtDate(h.at)}${h.edited?" · edited":""}</div>
+    return `<div class="pg glass"><div class="top"><h3>${sc.name}</h3><span class="win">${w}</span></div><div class="meta">${h.lg?`${esc(h.lg.league)} · `:srcName(sc.src)+" · "}${fmtDate(h.at)}${h.edited?" · edited":""}</div>
     <div class="res"><span class="c1">${esc(h.names[0])}${h.facs&&h.facs[0]?`<small>${esc(h.facs[0])}</small>`:""}</span><b class="num"><span class="c1">${t[0]}</span> – <span class="c2">${t[1]}</span></b><span class="c2">${esc(h.names[1])}${h.facs&&h.facs[1]?`<small>${esc(h.facs[1])}</small>`:""}</span></div>
     ${h.notes||(h.tags||[]).length?`<div class="pnote">${(h.tags||[]).map(t=>`<span class="ntag">${esc(t)}</span>`).join("")}${h.notes?`<p>${esc(h.notes)}</p>`:""}</div>`:""}
     <div class="acts"><button class="btn" data-a="open" data-id="${h.id}">Reopen</button><button class="btn" data-a="share" data-id="${h.id}">Share</button><button class="btn" data-a="pdf" data-id="${h.id}">PDF</button><button class="btn" data-a="notes" data-id="${h.id}">Notes</button><button class="btn del" data-a="del" data-id="${h.id}">Delete</button></div></div>`}).join("")
@@ -1512,21 +1607,22 @@ $("fin").addEventListener("click",()=>{
   const t=totals(sc,g),old=g.from&&S.history.find(h=>h.id===g.from);
   ask(old?`Update the saved ${sc.name} result (${t[0]}–${t[1]})?`:`Save this ${sc.name} result (${t[0]}–${t[1]}) and clear the board?`,()=>{
     const rec={id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:old?old.at:new Date().toISOString(),
-      scen:sc.id,names:[nm(0),nm(1)],facs:(g.facs||[fac(0),fac(1)]).slice(),t,r:clone(g.r),notes:(g.notes||"").trim(),tags:(g.tags||[]).slice()};
+      scen:sc.id,names:[nm(0),nm(1)],facs:(g.facs||[fac(0),fac(1)]).slice(),t,r:clone(g.r),notes:(g.notes||"").trim(),tags:(g.tags||[]).slice(),lg:g.lg||(old&&old.lg)||undefined};
     if(old){rec.edited=new Date().toISOString();S.history[S.history.indexOf(old)]=rec}else S.history.push(rec);
-    S.games[sc.id]=blankGame(sc);undo=undo.filter(u=>u.id!==sc.id);if(S.active===sc.id)S.active=null;S.scen=null;S.view="home";save();render();scrollTo(0,0);toast(old?"Result updated":"Result saved")},old?"Update":"Save");
+    S.games[sc.id]=blankGame(sc);undo=undo.filter(u=>u.id!==sc.id);if(S.active===sc.id)S.active=null;S.scen=null;S.view="home";save();render();scrollTo(0,0);toast(old?"Result updated":"Result saved");if(rec.lg)submitRec(rec)},old?"Update":"Save");
 });
+function reopenRec(h){const sc=byId(h.scen);
+  const op=()=>{S.games[sc.id]={cur:0,r:clone(h.r),from:h.id,names:h.names.slice(),facs:(h.facs||["",""]).slice(),notes:h.notes||"",tags:(h.tags||[]).slice(),lg:h.lg?{...h.lg}:undefined};S.names=h.names.slice();S.facs=(h.facs||["",""]).slice();undo=undo.filter(u=>u.id!==sc.id);[0,1].forEach(p=>$("n"+p).value=S.names[p]);S.scen=sc.id;S.active=sc.id;save();render();scrollTo(0,0)};
+  const cur=S.games[sc.id];
+  if(hasPlay(cur)&&cur.from!==h.id)ask(`Reopening replaces the ${sc.name} game in progress. Continue?`,op,"Reopen");else op();
+}
 const pastClick=e=>{const b=e.target.closest("button[data-a]");if(!b)return;
   const h=S.history.find(x=>x.id===b.dataset.id);if(!h)return;const sc=byId(h.scen);
   if(b.dataset.a==="pdf")pdfWithNotes(sheetData(sc,{r:h.r},h.names,h.at,h.facs),h.notes,h.tags);
   if(b.dataset.a==="notes")openNotes(h);
   if(b.dataset.a==="share")doShare(shareText(sc,{r:h.r},h.names,h.facs,h.at,true),`${sc.name} result`);
   if(b.dataset.a==="del")ask(`Delete the ${sc.name} result from ${fmtDate(h.at)}? This can't be undone.`,()=>{S.history=S.history.filter(x=>x!==h);save();render()},"Delete");
-  if(b.dataset.a==="open"){
-    const op=()=>{S.games[sc.id]={cur:0,r:clone(h.r),from:h.id,names:h.names.slice(),facs:(h.facs||["",""]).slice(),notes:h.notes||"",tags:(h.tags||[]).slice()};S.names=h.names.slice();S.facs=(h.facs||["",""]).slice();undo=undo.filter(u=>u.id!==sc.id);[0,1].forEach(p=>$("n"+p).value=S.names[p]);S.scen=sc.id;S.active=sc.id;save();render();scrollTo(0,0)};
-    const cur=S.games[sc.id];
-    if(hasPlay(cur)&&cur.from!==h.id)ask(`Reopening replaces the ${sc.name} game in progress. Continue?`,op,"Reopen");else op();
-  }
+  if(b.dataset.a==="open")reopenRec(h);
 };
 $("past").addEventListener("click",pastClick);$("pastall").addEventListener("click",pastClick);
 
@@ -1602,6 +1698,7 @@ function renderHome(){
   $("byscen").innerHTML=st.by.length?st.by.map(b=>`<div class="br"><span>${b.sc.name}</span><em>${b.w}/${b.n} won</em><div class="track"><i style="width:${b.w/b.n*100}%"></i></div></div>`).join("")
     :'<p class="hint" style="margin:0">Save a finished game to see results by scenario.</p>';
   renderPast();
+  renderLeagues();
 }
 $("who").addEventListener("click",e=>{const b=e.target.closest("button[data-n]");if(b){S.focus=b.dataset.n;save();render()}});
 $("all").addEventListener("click",()=>go("history"));
@@ -1717,6 +1814,196 @@ function randomise(){
 }
 $("rgo").addEventListener("click",randomise);
 $("rres").addEventListener("click",e=>{const b=e.target.closest("button[data-r]");if(!b)return;if(b.dataset.r==="again")randomise();else if(rPick)startGame(rPick)});
+
+// ---------- League ----------
+// League server (Vercel function + Neon). Empty: use api/league on the same site as the app.
+const API_URL="";
+const leagueAPI=()=>API_URL?API_URL.replace(/\/$/,"")+"/api/league":location.hostname.endsWith("github.io")?null:"api/league";
+if(!Array.isArray(S.leagues))S.leagues=[];
+if(!S.lgc||typeof S.lgc!=="object")S.lgc={};
+let lgErr=null,lgBusy=false,LD=null,fdOk=null;
+async function api(body){const u=leagueAPI();if(!u)throw new Error("The league server isn't set up yet.");
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),15000);let r;
+  try{r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:ctl.signal})}
+  catch(e){throw new Error("Couldn't reach the league server. Check your connection and try again.")}
+  finally{clearTimeout(tm)}
+  let d=null;try{d=await r.json()}catch(e){}
+  if(!r.ok){const e=new Error(d&&d.error||`The league server returned an error (${r.status}).`);e.status=r.status;throw e}
+  return d}
+const lgLink=tok=>location.origin+location.pathname+"#league="+tok;
+const pName=(v,id)=>(v.players.find(p=>p.id===id)||{name:"?"}).name;
+const pFac=(v,id)=>(v.players.find(p=>p.id===id)||{}).faction||"";
+const rScen=(v,n)=>(v.rounds.find(r=>r.n===n)||{}).scenario;
+const lgWho=v=>v.role==="admin"?"Organiser":pName(v,v.me);
+function keepView(tok,v){S.lgc[tok]=v;const e=S.leagues.find(l=>l.token===tok),x={token:tok,name:v.league.name,role:v.role,who:lgWho(v)};
+  if(e)Object.assign(e,x);else S.leagues.push(x);save()}
+function addLeague(tok){if(!S.leagues.some(l=>l.token===tok))S.leagues.push({token:tok,name:"League",role:"player",who:""});save()}
+function openLeague(tok){S.lgcur=tok;S.scen=null;S.view="league";lgErr=null;save();render();scrollTo(0,0);refreshLeague(tok)}
+async function refreshLeague(tok){lgBusy=true;if(curView==="league")render();
+  try{keepView(tok,await api({action:"view",token:tok}));lgErr=null}
+  catch(e){lgErr=e.message+(S.lgc[tok]?" Showing what was last loaded on this device.":"")}
+  finally{lgBusy=false;if(S.view==="league"&&S.lgcur===tok&&!S.scen)render()}}
+async function act(body,msg){try{const v=await api({...body,token:S.lgcur});keepView(S.lgcur,v);lgErr=null;render();if(msg)toast(msg);return true}catch(e){toast(e.message);return false}}
+const lgTodo=v=>v.role==="admin"?v.matches.filter(m=>m.status==="disputed").length:v.matches.filter(m=>(m.p1===v.me||m.p2===v.me)&&((m.status==="submitted"&&m.submittedBy!==v.me)||m.status==="disputed")).length;
+function stLabel(v,m){const mine=v.me&&(m.p1===v.me||m.p2===v.me);
+  if(m.status==="confirmed")return["ok",m.submittedBy==="admin"?"Set by organiser":"Confirmed"];
+  if(m.status==="disputed")return["bad","Disputed"];
+  if(m.status==="submitted")return mine?(m.submittedBy===v.me?["act","Awaiting confirmation"]:["act","Confirm result"]):["","Awaiting confirmation"];
+  return["","To play"]}
+function standings(v){const P=v.league.points,rows=v.players.map(p=>({p,P:0,W:0,D:0,L:0,F:0,A:0,Pts:0})),by=Object.fromEntries(rows.map(r=>[r.p.id,r]));
+  v.matches.filter(m=>m.status==="confirmed"&&m.t).forEach(m=>{const a=by[m.p1],b=by[m.p2];if(!a||!b)return;const[x,y]=m.t;
+    a.P++;b.P++;a.F+=x;a.A+=y;b.F+=y;b.A+=x;
+    if(x>y){a.W++;b.L++;a.Pts+=P.w;b.Pts+=P.l}else if(y>x){b.W++;a.L++;b.Pts+=P.w;a.Pts+=P.l}else{a.D++;b.D++;a.Pts+=P.d;b.Pts+=P.d}});
+  return rows.sort((a,b)=>b.Pts-a.Pts||(b.F-b.A)-(a.F-a.A)||b.F-a.F||a.p.name.localeCompare(b.p.name))}
+const recFor=id=>S.history.filter(h=>h.lg&&h.lg.match===id).sort((a,b)=>b.at.localeCompare(a.at))[0];
+function renderLeagues(){const on=!!leagueAPI();$("lgsec").hidden=!on;if(!on)return;
+  $("lglist").innerHTML=S.leagues.map(l=>{const v=S.lgc[l.token],n=v?lgTodo(v):0;
+    return `<button class="lgl glass" data-tok="${esc(l.token)}"><div><h3>${esc(l.name)}</h3><small>${l.role==="admin"?"Organiser":`Playing as ${esc(l.who||"…")}`}</small></div>${n?`<span class="st act">${n} to do</span>`:'<span class="st">Open</span>'}</button>`}).join("")
+    ||'<p class="empty glass">Create a league for your group, or open the link your organiser sent you.</p>'}
+function renderLeague(){
+  const tok=S.lgcur,v=S.lgc[tok],e=S.leagues.find(l=>l.token===tok)||{};
+  show("league",v?v.league.name:e.name||"League",lgBusy?"Updating…":v?(v.role==="admin"?"Organiser view":`Playing as ${lgWho(v)}`):"");
+  $("lgerr").hidden=!lgErr;$("lgerr").textContent=lgErr||"";
+  ["lgmw","lgadm"].forEach(x=>$(x).hidden=true);$("lgdel").hidden=true;
+  if(!v){$("lgt").innerHTML="";$("lgf").innerHTML=lgBusy?"":'<p class="empty glass">Nothing loaded yet. Tap Refresh to try again.</p>';$("lgtsub").textContent=$("lgfsub").textContent="";return}
+  const admin=v.role==="admin",P=v.league.points;
+  // my matches
+  if(!admin){$("lgmw").hidden=false;const mine=v.matches.filter(m=>m.p1===v.me||m.p2===v.me);
+    $("lgmsub").textContent=`${mine.filter(m=>m.status==="confirmed").length} of ${mine.length} played`;
+    $("lgm").innerHTML=mine.map(m=>{const sc=byId(rScen(v,m.round)),side=m.p1===v.me?0:1,opp=pName(v,side?m.p1:m.p2),lk=m.lists.locked,[cls,lab]=stLabel(v,m),rec=recFor(m.id),g=sc&&S.games[sc.id];
+      const B=(a,t,pri)=>`<button class="btn${pri?" pri":""}" data-la="${a}" data-m="${m.id}">${t}</button>`,bs=[];
+      const theirs=m.status==="submitted"&&m.submittedBy!==v.me;
+      if(theirs)bs.push(B("confirm","Confirm",1),B("dispute","Dispute"));
+      else if(m.status!=="confirmed"){
+        if(g&&g.lg&&g.lg.match===m.id&&hasPlay(g))bs.push(B("play","Continue game",1));
+        else if(rec&&m.status!=="submitted"){bs.push(B("submit","Send result",1),B("edit","Edit result"))}
+        else if(rec)bs.push(B("edit","Edit result"));
+        else bs.push(B("play","Play",1))}
+      if(!lk[side])bs.push(B("lock","Lock army list"));else if(lk[0]&&lk[1])bs.push(B("lists","View lists"));else bs.push(B("mylist","Your list"));
+      if(m.result&&m.result.r)bs.push(B("card","Scorecard"));
+      return `<div class="pg glass"><div class="top"><h3>Round ${m.round}: ${sc?sc.name:"?"}</h3><span class="st ${cls}">${lab}</span></div>
+        <div class="res"><span class="c1">${esc(pName(v,m.p1))}${pFac(v,m.p1)?`<small>${esc(pFac(v,m.p1))}</small>`:""}</span><b class="num">${m.t?`<span class="c1">${m.t[0]}</span> – <span class="c2">${m.t[1]}</span>`:'<span style="color:var(--mute)">v</span>'}</b><span class="c2">${esc(pName(v,m.p2))}${pFac(v,m.p2)?`<small>${esc(pFac(v,m.p2))}</small>`:""}</span></div>
+        ${m.status==="disputed"?`<p class="lnote bad">Disputed: ${esc(m.note||"")}</p>`:""}
+        ${theirs?`<p class="lnote">${esc(opp)} sent this result. Check the score, then confirm it or say what's wrong.</p>`:""}
+        <p class="lsub">Army lists: yours ${lk[side]?"locked":"not locked yet"} · ${esc(opp)}'s ${lk[1-side]?"locked":"not locked yet"}</p>
+        <div class="acts">${bs.join("")}</div></div>`}).join("")||'<p class="empty glass">You have no matches in this league.</p>'}
+  // organiser links
+  if(admin){$("lgadm").hidden=false;$("lgdel").hidden=false;
+    $("lglinks").innerHTML=`<p class="hint" style="margin:0 0 6px">Each link signs that player in, so send it only to them. If you're playing too, open your own link on this device.</p>`
+      +v.players.map(p=>`<div class="plk"><span><b>${esc(p.name)}</b>${p.faction?` <small>${esc(p.faction)}</small>`:""}</span><button class="sbtn" data-lk="${p.id}" data-how="copy">Copy link</button><button class="sbtn" data-lk="${p.id}" data-how="share">Share</button></div>`).join("")
+      +`<div class="acts" style="margin-top:12px"><button class="btn" data-lk="all">Copy all links</button><button class="btn" data-lk="admin">Copy organiser link</button></div><p class="hint">Keep the organiser link to yourself: it can change results and delete the league.</p>`}
+  // table
+  const st=standings(v);$("lgtsub").textContent=`Win ${P.w} · Draw ${P.d} · Loss ${P.l}`;
+  $("lgt").innerHTML=`<thead><tr><th>#</th><th>Player</th><th>P</th><th>W</th><th>D</th><th>L</th><th>VP</th><th>+/−</th><th>Pts</th></tr></thead><tbody>${st.map((r,i)=>`<tr class="${r.p.id===v.me?"me":""}"><td>${i+1}</td><td>${esc(r.p.name)}</td><td>${r.P}</td><td>${r.W}</td><td>${r.D}</td><td>${r.L}</td><td>${r.F}</td><td>${r.F-r.A>0?"+":""}${r.F-r.A}</td><td><b>${r.Pts}</b></td></tr>`).join("")}</tbody>`;
+  // fixtures
+  const done=v.matches.filter(m=>m.status==="confirmed").length;$("lgfsub").textContent=`${done} of ${v.matches.length} confirmed · each pair plays ${v.league.legs===2?"twice":"once"}`;
+  $("lgf").innerHTML=v.rounds.map(r=>{const ms=v.matches.filter(m=>m.round===r.n),sc=byId(r.scenario),open=ms.every(m=>m.status==="open");
+    const pool=[...new Set(v.league.scenarios.concat(r.scenario))];
+    const sel=admin&&open?`<select class="inp sm" data-rs="${r.n}" aria-label="Scenario for round ${r.n}">${pool.map(id=>`<option value="${id}"${id===r.scenario?" selected":""}>${esc(byId(id)?byId(id).name:id)}</option>`).join("")}</select>`:`<span style="color:var(--ink2);font-weight:500">${sc?sc.name:"?"}</span>`;
+    const bye=v.players.filter(p=>!ms.some(m=>m.p1===p.id||m.p2===p.id));
+    return `<div class="glass fxr"><h3><span>Round ${r.n}</span>${sel}</h3>${ms.map(m=>{const[cls,lab]=stLabel(v,m);
+      return `<div class="fxm"><div class="ln"><span class="c1">${esc(pName(v,m.p1))}</span><b>${m.t?`${m.t[0]}–${m.t[1]}`:"v"}</b><span class="c2">${esc(pName(v,m.p2))}</span></div>
+        <div class="fxs"><span class="st ${cls}">${lab}</span>${admin?`<span class="fxa">${m.lists.text?`<button class="sbtn" data-la="lists" data-m="${m.id}">Lists</button>`:""}${m.status==="disputed"?`<button class="sbtn" data-la="why" data-m="${m.id}">Why</button>`:""}<button class="sbtn" data-la="set" data-m="${m.id}">Set score</button>${m.status!=="open"||m.lists.locked.some(Boolean)?`<button class="sbtn" data-la="reset" data-m="${m.id}">Reset</button>`:""}</span>`:m.result&&m.result.r?`<span class="fxa"><button class="sbtn" data-la="card" data-m="${m.id}">Scorecard</button></span>`:""}</div></div>`}).join("")}
+      ${bye.length?`<div class="fxm"><span style="color:var(--mute)">Bye: ${bye.map(p=>esc(p.name)).join(", ")}</span></div>`:""}</div>`}).join("");
+}
+// form dialog
+function fdlg(title,html,yes,ok){$("fdh").innerHTML=title;$("fdb").innerHTML=html;$("fdyes").textContent=yes||"OK";$("fdyes").hidden=!ok;$("fdno").textContent=ok?"Cancel":"Close";fdOk=ok;
+  $("fdlg").classList.add("show");setTimeout(()=>{const f=$("fdb").querySelector("textarea,input");if(f)f.focus()},60)}
+$("fdno").addEventListener("click",()=>$("fdlg").classList.remove("show"));
+$("fdyes").addEventListener("click",async()=>{if(!fdOk)return;const b=$("fdyes");b.disabled=true;try{if(await fdOk()!==false)$("fdlg").classList.remove("show")}finally{b.disabled=false}});
+async function submitRec(rec){const lg=rec.lg;if(!lg)return;
+  try{const v=await api({action:"submit",token:lg.token,match:lg.match,t:rec.t,result:{scen:rec.scen,r:rec.r,names:rec.names,facs:rec.facs,at:rec.at}});
+    keepView(lg.token,v);const m=v.matches.find(x=>x.id===lg.match),opp=m&&v.me?pName(v,m.p1===v.me?m.p2:m.p1):"your opponent";
+    toast(`Result sent to ${lg.league}. Waiting for ${opp} to confirm.`);if(!S.scen)render()}
+  catch(e){toast(`${e.message} The result is saved on this device. Open the league to send it again.`)}}
+function playMatch(v,m){const sc=byId(rScen(v,m.round));if(!sc){toast("This round's scenario isn't in this version of the app.");return}
+  const names=[pName(v,m.p1),pName(v,m.p2)],facs=[pFac(v,m.p1),pFac(v,m.p2)],cur=S.games[sc.id];
+  if(cur&&cur.lg&&cur.lg.match===m.id){continueGame(sc.id);return}
+  const go=()=>{const g=blankGame(sc);Object.assign(g,{names,facs,lg:{token:S.lgcur,match:m.id,league:v.league.name,round:m.round}});
+    S.games[sc.id]=g;S.names=names.slice();S.facs=facs.slice();undo=undo.filter(u=>u.id!==sc.id);S.scen=sc.id;S.active=sc.id;save();render();scrollTo(0,0)};
+  if(hasPlay(cur)){const gn=cur.names||S.names;ask(`There's a ${sc.name} game in progress (${gn[0]} v ${gn[1]}). Start this league match instead? The game in progress will be lost.`,go,"Start match")}else go()}
+const listBlock=(v,m)=>[0,1].map(i=>`<h4 class="c${i+1}">${esc(pName(v,i?m.p2:m.p1))}</h4><div class="lst">${esc(m.lists.text[i])}</div>`).join("");
+$("league").addEventListener("click",async e=>{
+  const lk=e.target.closest("button[data-lk]");const v=S.lgc[S.lgcur];if(!v)return;
+  if(lk){const k=lk.dataset.lk;let text;
+    if(k==="all")text=v.players.map(p=>`${p.name}: ${lgLink(p.token)}`).join("\n");
+    else if(k==="admin")text=lgLink(S.lgcur);
+    else{const p=v.players.find(x=>x.id===k);if(!p)return;
+      if(lk.dataset.how==="share"&&navigator.share){try{await navigator.share({title:v.league.name,text:`${p.name}, here's your link for ${v.league.name}. It's yours alone, so don't pass it on.`,url:lgLink(p.token)})}catch(err){}return}
+      text=lgLink(p.token)}
+    try{await navigator.clipboard.writeText(text);toast(k==="all"?"All player links copied":"Link copied")}
+    catch(err){fdlg("<b>Copy this</b>",`<textarea readonly>${esc(text)}</textarea>`,null,null)}
+    return}
+  const b=e.target.closest("button[data-la]");if(!b)return;const m=v.matches.find(x=>x.id===b.dataset.m);if(!m)return;
+  const a=b.dataset.la,side=m.p1===v.me?0:1,opp=v.me?pName(v,side?m.p1:m.p2):"";
+  if(a==="play")playMatch(v,m);
+  if(a==="submit"){const rec=recFor(m.id);if(rec)submitRec(rec)}
+  if(a==="edit"){const rec=recFor(m.id);if(rec)reopenRec(rec)}
+  if(a==="confirm")ask(`Confirm ${pName(v,m.p1)} ${m.t[0]} – ${m.t[1]} ${pName(v,m.p2)}? Once confirmed, only the organiser can change it.`,()=>act({action:"confirm",match:m.id},"Result confirmed"),"Confirm");
+  if(a==="dispute")fdlg(`<b>Dispute this result</b><br><small>Say what's wrong. ${esc(opp)} can send a corrected result, or the organiser can settle it.</small>`,'<textarea id="fdin" maxlength="500" placeholder="e.g. I had 14 VP, not 12: the round 6 kill points are missing."></textarea>',"Send",
+    ()=>{const t=$("fdin").value.trim();if(!t){toast("Say what's wrong first.");return false}return act({action:"dispute",match:m.id,note:t},"Dispute sent")});
+  if(a==="lock")fdlg(`<b>Lock your army list</b><br><small>Round ${m.round} against ${esc(opp)}. Once locked it can't be changed. ${esc(opp)} sees it only after locking theirs, and you'll see theirs then too.</small>`,'<textarea id="fdin" maxlength="20000" placeholder="Paste your army list"></textarea>',"Lock list",
+    ()=>{const t=$("fdin").value.trim();if(!t){toast("Paste your list first.");return false}return act({action:"list",match:m.id,text:t},m.lists.locked[1-side]?"List locked. Both lists are now revealed.":`List locked. You'll see ${opp}'s once they lock theirs.`)});
+  if(a==="mylist")fdlg(`<b>Your list</b><br><small>Locked. ${esc(opp)} hasn't locked theirs yet, so neither list is shown to the other.</small>`,`<div class="lst">${esc(m.lists.mine||"")}</div>`,null,null);
+  if(a==="lists"&&m.lists.text)fdlg(`<b>Army lists, round ${m.round}</b>`,listBlock(v,m),null,null);
+  if(a==="why")fdlg(`<b>Dispute</b>`,`<p class="lnote">${esc(m.note||"")}</p><p class="hint">Submitted score: ${pName(v,m.p1)} ${m.t?m.t[0]:"?"} – ${m.t?m.t[1]:"?"} ${pName(v,m.p2)}</p>`,null,null);
+  if(a==="card"){const r=m.result;if(!r||!Array.isArray(r.r)||r.r.length!==10||!byId(r.scen)){toast("There's no round-by-round scorecard for this result.");return}
+    exportPDF(sheetData(byId(r.scen),{r:r.r},[pName(v,m.p1),pName(v,m.p2)],r.at||m.submittedAt,[pFac(v,m.p1),pFac(v,m.p2)]))}
+  if(a==="set")fdlg(`<b>Set the score</b><br><small>Round ${m.round}. This confirms the result straight away.</small>`,
+    `<div class="pts3" style="grid-template-columns:1fr 1fr"><label class="fl c1">${esc(pName(v,m.p1))}<input class="inp" id="fds0" type="number" inputmode="numeric" min="0" max="999" value="${m.t?m.t[0]:""}"></label><label class="fl c2">${esc(pName(v,m.p2))}<input class="inp" id="fds1" type="number" inputmode="numeric" min="0" max="999" value="${m.t?m.t[1]:""}"></label></div>`,"Confirm score",
+    ()=>{const t=[+$("fds0").value,+$("fds1").value];if($("fds0").value===""||$("fds1").value===""||t.some(x=>!Number.isInteger(x)||x<0||x>999)){toast("Enter both scores as whole numbers.");return false}return act({action:"set_result",match:m.id,t},"Score set")});
+  if(a==="reset")fdlg(`<b>Reset this match?</b><br><small>${esc(pName(v,m.p1))} v ${esc(pName(v,m.p2))}, round ${m.round}. The result is cleared so it can be played and sent again.</small>`,'<label class="chk"><input type="checkbox" id="fdl">Also clear both army lists</label>',"Reset match",
+    ()=>act({action:"reset_match",match:m.id,lists:$("fdl").checked},"Match reset"));
+});
+$("league").addEventListener("change",e=>{const s=e.target.closest("select[data-rs]");if(s)act({action:"set_scenario",round:+s.dataset.rs,scenario:s.value},"Scenario changed")});
+$("lgref").addEventListener("click",()=>refreshLeague(S.lgcur));
+$("lgrm").addEventListener("click",()=>ask("Remove this league from this device? The league itself isn't deleted, and you can open it again from your link.",()=>{S.leagues=S.leagues.filter(l=>l.token!==S.lgcur);delete S.lgc[S.lgcur];S.lgcur=null;go("home")},"Remove"));
+$("lgdel").addEventListener("click",()=>ask("Delete this league for everyone? All fixtures, results and lists are removed and the links stop working. This can't be undone.",async()=>{
+  try{await api({action:"delete_league",token:S.lgcur});S.leagues=S.leagues.filter(l=>l.token!==S.lgcur);delete S.lgc[S.lgcur];S.lgcur=null;go("home");toast("League deleted")}catch(e){toast(e.message)}},"Delete league"));
+$("lglist").addEventListener("click",e=>{const b=e.target.closest("button[data-tok]");if(b)openLeague(b.dataset.tok)});
+$("lgjoin").addEventListener("click",()=>fdlg("<b>Join a league</b><br><small>Paste the link your organiser sent you.</small>",'<input class="inp" id="fdin" autocomplete="off" placeholder="Paste your link">',"Join",()=>{
+  const x=$("fdin").value.trim(),m=x.match(/league=([\w-]{16,64})/)||x.match(/^([\w-]{16,64})$/);if(!m){toast("That doesn't look like a league link.");return false}
+  addLeague(m[1]);setTimeout(()=>openLeague(m[1]),0)}));
+// new league form
+const newDraft=()=>({name:"",legs:1,pts:[3,1,0],players:[0,1,2,3].map(()=>({n:"",f:""})),sc:SC.filter(s=>s.src!=="core").map(s=>s.id)});
+function renderLNew(){if(!LD)LD=newDraft();show("lnew","New league","Round robin");
+  if(document.activeElement!==$("lgname"))$("lgname").value=LD.name;
+  $("lglegs").querySelectorAll("button").forEach(b=>{const on=+b.dataset.l===LD.legs;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+  document.querySelectorAll("#lnew [data-pt]").forEach(i=>{if(document.activeElement!==i)i.value=LD.pts[+i.dataset.pt]});
+  $("known").innerHTML=knownNames().map(n=>`<option value="${esc(n)}">`).join("");$("facs").innerHTML=FACTIONS.map(f=>`<option value="${esc(f)}">`).join("");
+  $("lgpl").innerHTML=LD.players.map((p,i)=>`<div class="lgrow"><input class="inp" data-pi="${i}" data-k="n" maxlength="20" autocomplete="off" list="known" placeholder="Player ${i+1}" value="${esc(p.n)}" aria-label="Player ${i+1} name"><input class="inp" data-pi="${i}" data-k="f" maxlength="28" autocomplete="off" list="facs" placeholder="Faction (optional)" value="${esc(p.f)}" aria-label="Player ${i+1} faction"><button class="x" data-rm="${i}" aria-label="Remove player ${i+1}"${LD.players.length<=2?" disabled":""}>×</button></div>`).join("");
+  $("lgadd").disabled=LD.players.length>=24;
+  $("lgscs").innerHTML=["pack","tour","core"].map(g=>`<h4>${srcName(g)}<button class="sbtn" data-lg="${g}" data-on="1">All</button><button class="sbtn" data-lg="${g}" data-on="0">None</button></h4>`+SC.filter(s=>s.src===g).map(s=>`<label class="chk"><input type="checkbox" data-ls="${s.id}"${LD.sc.includes(s.id)?" checked":""}>${s.name}</label>`).join("")).join("");
+  lnSummary()}
+function lnSummary(){const n=LD.players.filter(p=>p.n.trim()).length,games=n*(n-1)/2*LD.legs,rounds=(n%2?n:n-1)*LD.legs;
+  $("lgpc").textContent=`${n} named`;$("lgsc").textContent=`${LD.sc.length} chosen`;
+  $("lgprev").textContent=n<2?"Add at least two players.":`${n} players: ${games} games over ${rounds} rounds.${n%2?" Each round one player has a bye.":""} Fixtures are drawn at random when you create the league.`}
+$("lgname").addEventListener("input",e=>{LD.name=e.target.value});
+$("lglegs").addEventListener("click",e=>{const b=e.target.closest("button[data-l]");if(b){LD.legs=+b.dataset.l;renderLNew()}});
+$("lnew").addEventListener("input",e=>{const t=e.target;if(t.dataset.pt!==undefined){LD.pts[+t.dataset.pt]=Math.max(0,Math.min(10,parseInt(t.value,10)||0))}
+  if(t.dataset.pi!==undefined){LD.players[+t.dataset.pi][t.dataset.k]=t.value;lnSummary()}});
+$("lgpl").addEventListener("click",e=>{const b=e.target.closest("button[data-rm]");if(b&&LD.players.length>2){LD.players.splice(+b.dataset.rm,1);renderLNew()}});
+$("lgadd").addEventListener("click",()=>{if(LD.players.length<24){LD.players.push({n:"",f:""});renderLNew();const ins=$("lgpl").querySelectorAll('input[data-k="n"]');ins[ins.length-1].focus()}});
+$("lgscs").addEventListener("click",e=>{const b=e.target.closest("button[data-lg]");if(!b)return;const ids=SC.filter(s=>s.src===b.dataset.lg).map(s=>s.id);
+  LD.sc=LD.sc.filter(x=>!ids.includes(x));if(b.dataset.on==="1")LD.sc.push(...ids);renderLNew()});
+$("lgscs").addEventListener("change",e=>{const id=e.target.dataset.ls;if(!id)return;LD.sc=LD.sc.filter(x=>x!==id);if(e.target.checked)LD.sc.push(id);lnSummary()});
+$("lgcreate").addEventListener("click",()=>go("lnew"));
+$("lgmake").addEventListener("click",async()=>{
+  const players=LD.players.map(p=>({name:p.n.trim(),faction:p.f.trim()})).filter(p=>p.name);
+  if(!LD.name.trim()){toast("Give the league a name.");$("lgname").focus();return}
+  if(players.length<2){toast("Add at least two players.");return}
+  const lower=players.map(p=>p.name.toLowerCase());if(new Set(lower).size!==lower.length){toast("Two players have the same name. Give each a different name.");return}
+  if(!LD.sc.length){toast("Pick at least one scenario.");return}
+  const b=$("lgmake");b.disabled=true;b.textContent="Creating…";
+  try{const v=await api({action:"create",name:LD.name,legs:LD.legs,points:{w:LD.pts[0],d:LD.pts[1],l:LD.pts[2]},scenarios:LD.sc,players,key:$("lgkey").value.trim()||undefined});
+    keepView(v.token,v);LD=null;S.lgcur=v.token;S.scen=null;S.view="league";save();render();scrollTo(0,0);toast("League created. Send each player their link.")}
+  catch(e){toast(e.message);if(e.status===403)$("lgkeyw").hidden=false}
+  finally{b.disabled=false;b.textContent="Create league"}});
+// open a league from a link (#league=TOKEN)
+function fromHash(){const m=location.hash.match(/league=([\w-]{16,64})/);if(!m)return false;
+  history.replaceState(null,"",location.pathname+location.search);addLeague(m[1]);S.lgcur=m[1];S.scen=null;S.view="league";lgErr=null;save();refreshLeague(m[1]);return true}
+addEventListener("hashchange",()=>{if(fromHash())render()});
+if(!fromHash()&&S.view==="league"&&S.lgcur&&!S.scen)refreshLeague(S.lgcur);
 
 // ---------- Install as an app ----------
 let instEvt=null;

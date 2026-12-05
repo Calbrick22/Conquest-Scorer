@@ -31,3 +31,28 @@ Everything is in `index.html`:
   `t` = friendly to player 1/2), `markers`, `counters` (kill points etc.), `extras`
   (bonus rules), and the `vp` / `special` text shown in the Rules view and PDF.
 - `function score(sc,g,i,p)`: works out one player's VP for one round from those definitions.
+
+## Leagues (Vercel + Neon)
+Leagues need a small server: `api/league.js`, a Vercel serverless function
+that stores leagues in Postgres (Neon). The rest of the app still works
+without it; the Leagues section on Home only appears once it's connected.
+
+- **Vercel project:** import this repo (framework preset *Other*, no build
+  command) and set `DATABASE_URL` to the Neon connection string. Tables are
+  created on first use and all start with `cl_`, so a shared database is fine.
+- **Optional `CREATE_KEY`:** if set, creating a league asks for this key.
+- **Connecting the GitHub Pages copy:** set `API_URL` in `index.html`
+  (search for `const API_URL`) to the Vercel address, e.g.
+  `https://conquest-scorer.vercel.app`. The copy served by Vercel itself
+  needs no change.
+- **How it works:** no accounts. Each player gets a secret link
+  (`…#league=TOKEN`) and the organiser gets a separate one. Results only count
+  once the opponent confirms them; army lists stay hidden until both players
+  in a game have locked theirs.
+
+### Testing locally
+```
+npm install
+DATABASE_URL=postgres://user:pass@localhost/league node scripts/dev-server.js
+```
+Then open http://localhost:8790/ (serves the app and the API together).
