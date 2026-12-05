@@ -1817,7 +1817,7 @@ $("rres").addEventListener("click",e=>{const b=e.target.closest("button[data-r]"
 
 // ---------- League ----------
 // League server (Vercel function + Neon). Empty: use api/league on the same site as the app.
-const API_URL="";
+const API_URL="https://conquest-scorer.vercel.app";
 const leagueAPI=()=>API_URL?API_URL.replace(/\/$/,"")+"/api/league":location.hostname.endsWith("github.io")?null:"api/league";
 if(!Array.isArray(S.leagues))S.leagues=[];
 if(!S.lgc||typeof S.lgc!=="object")S.lgc={};
