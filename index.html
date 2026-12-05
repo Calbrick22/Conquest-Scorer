@@ -509,6 +509,27 @@ button:focus-visible,input:focus-visible,summary:focus-visible,label.btn:focus-v
 .kpi.hot .v{color:var(--win)}
 .who{display:flex;gap:4px;overflow-x:auto;padding:5px;margin:0 0 14px;scrollbar-width:none;border-radius:var(--rc);background:var(--g-sunk);box-shadow:inset 0 2px 10px rgba(0,0,0,.5),inset 0 -1px 0 rgba(255,255,255,.06);width:max-content;max-width:100%}
 .who::-webkit-scrollbar{display:none}
+.rgs{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+.rgs .chk,.rscs .chk,.chk.rrec{justify-content:flex-start}.rgs .chk small{margin-left:auto}
+.rsel{padding:0;margin-top:6px}.rsel summary{font:600 var(--s) var(--f-t);min-height:48px;color:var(--ink2)}
+.rscs{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));padding:0 0 12px}
+.rscs h4{grid-column:1/-1;margin:8px 0 0;font-size:var(--xs);font-weight:600;color:var(--mute)}
+.rscs .chk{min-height:44px;font-weight:500}
+.chk.rrec{margin-top:8px;font-weight:500;background:transparent;box-shadow:none;padding:0 4px;min-height:44px}
+#rres{margin-top:14px}#rres:empty{display:none}
+.rres{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center;padding:16px;border-radius:var(--rp);background:var(--g-hi);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(var(--goldg),.35)}
+.rres h3{font:600 var(--l) var(--f-d);margin:2px 0 0}.rres p{margin:6px 0 0;font-size:var(--s);color:var(--ink2)}
+.rres .rsrc{font-size:var(--xs);color:var(--gold);font-weight:600}.rres .acts{margin-top:12px}
+.rres.spin{opacity:.75}.rres.land{animation:pop .45s var(--spring)}
+@media (max-width:600px){.rres{grid-template-columns:minmax(0,1fr)}.rres .board.mini{max-width:200px}}
+.ntags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.ntags button{min-height:36px;padding:0 14px;border-radius:var(--rc);border:0;background:var(--g-sunk);color:var(--ink2);font:600 var(--xs) var(--f-t);cursor:pointer;box-shadow:inset 0 2px 8px rgba(0,0,0,.5);transition:background .2s,color .2s}
+.ntags button.on{background:rgba(var(--goldg),.18);color:var(--gold);box-shadow:inset 0 0 0 1px rgba(var(--goldg),.45)}
+#notes,#nedtxt{display:block;width:100%;min-height:110px;font:500 var(--m)/1.5 var(--f-t);color:var(--ink);background:var(--g-sunk);border:0;border-radius:16px;padding:12px 14px;resize:vertical;box-shadow:inset 0 2px 10px rgba(0,0,0,.55)}
+#notes:focus,#nedtxt:focus{outline:2px solid var(--gold);outline-offset:2px}
+.pnote{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--g-sunk);font-size:var(--s);color:var(--ink2)}
+.pnote p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:break-word;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.pnote p:first-child{margin-top:0}
+.ntag{display:inline-block;font-size:var(--xs);font-weight:600;color:var(--gold);background:rgba(var(--goldg),.13);padding:2px 9px;border-radius:var(--rc);margin:0 6px 4px 0}
 #zoomc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:auto;max-width:420px}#zoomc button{padding:0 2px;min-width:0;font-variant-numeric:tabular-nums}
 .who button{flex:none;min-height:40px;padding:0 16px;border-radius:var(--rc);border:0;background:transparent;color:var(--ink2);font:600 var(--s) var(--f-t);cursor:pointer;transition:background .25s,color .25s,box-shadow .25s}
 .who button:hover{color:var(--ink)}
@@ -897,6 +918,16 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
     </div>
   </section>
   <section class="sec">
+    <div class="sh"><h2>Random scenario</h2><span id="rcount"></span></div>
+    <div class="glass pane">
+      <div class="rgs" id="rgs"></div>
+      <details class="rsel" id="rsel"><summary>Pick individual scenarios</summary><div class="rscs" id="rscs"></div></details>
+      <label class="chk rrec"><input type="checkbox" id="rrec">Skip the last 3 scenarios you played</label>
+      <div class="acts" style="margin-top:10px"><button class="btn pri" id="rgo">Randomise</button></div>
+      <div id="rres" aria-live="polite"></div>
+    </div>
+  </section>
+  <section class="sec">
     <div class="sh"><h2>Choose a scenario</h2><span>Tap one to start</span></div>
     <div class="list" id="list"></div>
   </section>
@@ -945,6 +976,11 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
         <div class="ph"><h2>Round log</h2><span>Tap a row to jump to it</span></div>
         <div class="scroll"><table class="log"><thead id="hh"></thead><tbody id="hist"></tbody><tfoot id="hf"></tfoot></table></div>
       </section>
+      <section class="glass pane" id="notesw">
+        <div class="ph"><h2>Notes</h2><span>Private, saved with the result</span></div>
+        <div class="ntags" id="ntags"></div>
+        <textarea id="notes" rows="4" maxlength="4000" placeholder="How did it go? Mistakes, lessons, ideas for next time…" aria-label="Game notes"></textarea>
+      </section>
       <details class="glass" id="rules"><summary>Scenario rules</summary><div id="rulesb"></div></details>
       <div class="acts" style="margin-top:0">
         <button class="btn pri" id="fin">Finish &amp; save result</button>
@@ -966,6 +1002,7 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
 </nav>
 <button class="undo" id="undo" hidden aria-label="Undo last change"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
 <div class="dlg" id="sdlg" role="dialog" aria-modal="true" aria-labelledby="sdh"><div class="glass"><p id="sdh"><b>Copy this result</b><br><small>Long-press the text to select it, then paste it into your group chat.</small></p><textarea id="stxt" readonly rows="8"></textarea><div class="nav"><button class="btn pri" id="sclose">Done</button></div></div></div>
+<div class="dlg" id="ndlg" role="dialog" aria-modal="true" aria-labelledby="ndh"><div class="glass"><p id="ndh"><b>Notes</b><br><small id="ndsub"></small></p><div class="ntags" id="nedtags"></div><textarea id="nedtxt" rows="6" maxlength="4000" aria-label="Notes"></textarea><div class="nav"><button class="btn" id="ndno">Cancel</button><button class="btn pri" id="ndyes">Save notes</button></div></div></div>
 <div id="sheet"></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="glass"><p id="dmsg"></p><div class="nav"><button class="btn" id="dno">Cancel</button><button class="btn pri" id="dyes">Clear</button></div></div></div>
 <div class="toast glass" id="toast" role="status"></div>
@@ -1245,6 +1282,7 @@ function renderNew(){
   $("list").innerHTML=SC.map((sc,k)=>{const head=k===0||SC[k-1].src!==sc.src?`<h3 class="grp">${srcName(sc.src)}</h3>`:"";const g=S.games[sc.id];let st="";
     if(hasPlay(g)){const {t,last}=progress(sc,g);st=`<span class="chip">Game in progress · R${last} · ${t[0]}–${t[1]}</span>`}
     return `${head}<button class="sc glass" data-id="${sc.id}">${miniBoard(sc)}<div><h3>${sc.name}</h3><p>${sc.blurb}</p>${st}</div></button>`}).join("");
+  renderRnd();
 }
 function startGame(id){
   const sc=byId(id),fresh=()=>{S.games[id]=blankGame(sc);S.games[id].names=[nm(0),nm(1)];S.games[id].facs=[fac(0),fac(1)];undo=undo.filter(u=>u.id!==id);S.scen=id;S.active=id;save();render();scrollTo(0,0)};
@@ -1303,6 +1341,7 @@ function renderGame(){
   $("hh").innerHTML=`<tr><th>Rd</th>${sc.priority?'<th class="tl">Priority</th>':""}<th>${esc(nm(0))}</th><th>${esc(nm(1))}</th></tr>`;
   $("hist").innerHTML=g.r.map((_,k)=>`<tr class="${k===i?"cur":""}" data-k="${k}"><td>${k+1}</td>${sc.priority?`<td class="tl">${sc.zones[prio(k)].n}</td>`:""}<td>${score(sc,g,k,0).tot}</td><td>${score(sc,g,k,1).tot}</td></tr>`).join("");
   $("hf").innerHTML=`<tr><td${sc.priority?' colspan="2"':""}>Total</td><td>${t[0]}</td><td>${t[1]}</td></tr>`;
+  $("ntags").innerHTML=tagsHTML(g.tags||[]);if(document.activeElement!==$("notes"))$("notes").value=g.notes||"";
   $("rulesb").innerHTML=`<ul>${sc.vp.map(v=>`<li>${esc(v)}</li>`).join("")}</ul><p>${esc(sc.special)}</p><p>The game ends after round 10; most VP wins.</p>`;
   $("prev").disabled=i===0;$("next").disabled=i===9;$("next").textContent=i===9?"Final round":"Next round ›";
   {const rb=$("rounds"),on=rb.querySelector(".on");if(on){const left=on.offsetLeft-(rb.clientWidth-on.offsetWidth)/2;if(Math.abs(rb.scrollLeft-left)>2)rb.scrollTo({left,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}}
@@ -1399,16 +1438,27 @@ function buildPDF(J,d){
   doc.setTextColor(...P2);doc.text(String(d.t[1]),edge(6+off),y+15,{align:"right"});
   y+=40;
   doc.setTextColor(...GREY);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("Scoring",sx,y);doc.setFont("helvetica","normal");
-  doc.text(doc.splitTextToSize(d.sc.vp.map(v=>v.replace(/"/g,"in")).join("   "),tw),sx,y+12);
+  {const sl=doc.splitTextToSize(d.sc.vp.map(v=>v.replace(/"/g,"in")).join("   "),tw);doc.text(sl,sx,y+12);y+=12+sl.length*10.5}
+  if(d.notes||(d.tags||[]).length){
+    const H=595,LH=12,body=[];if((d.tags||[]).length)body.push("Tags: "+d.tags.join(", "));if(d.notes)body.push(...String(d.notes).split(/\r?\n/));
+    doc.setFont("helvetica","normal");doc.setFontSize(9.5);const lines=[];body.forEach(t=>{const c=pdfSafe(t);lines.push(...(c.trim()?doc.splitTextToSize(c,tw):[""]))});
+    y+=16;if(y+40>H-M){doc.addPage();y=M+10}
+    doc.setTextColor(...GREY);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("Notes",sx,y);y+=14;
+    doc.setFont("helvetica","normal");doc.setFontSize(9.5);doc.setTextColor(40);
+    lines.forEach(l=>{if(y>H-M){doc.addPage();y=M+10}doc.text(l,sx,y);y+=LH});
+  }
   return doc;
 }
 function printSheet(d){
   $("sheet").innerHTML=`<h1>${esc(d.sc.name)} - Scorecard</h1><p>${esc(d.date)} · <b>${esc(d.n[0])} ${d.t[0]}</b> v <b>${d.t[1]} ${esc(d.n[1])}</b> · ${esc(d.res)}</p>
   <table><thead><tr><th>Rd</th>${d.sc.priority?"<th class='tl'>Priority</th>":""}<th class="tl">${esc(d.n[0])}</th><th>VP</th><th>Total</th><th class="tl">${esc(d.n[1])}</th><th>VP</th><th>Total</th></tr></thead>
   <tbody>${d.rows.map(r=>`<tr><td>${r.k}</td>${d.sc.priority?`<td class="tl">${r.pr}</td>`:""}<td class="tl">${esc(r.da)}</td><td>${r.a}</td><td>${r.ra}</td><td class="tl">${esc(r.db)}</td><td>${r.b}</td><td>${r.rb}</td></tr>`).join("")}</tbody></table>
-  <p style="font-size:9pt">${d.sc.vp.map(esc).join(" · ")}</p>`;
+  <p style="font-size:9pt">${d.sc.vp.map(esc).join(" · ")}</p>${d.notes||(d.tags||[]).length?`<h2 style="font-size:12pt;margin:12px 0 4px">Notes</h2>${(d.tags||[]).length?`<p>Tags: ${esc(d.tags.join(", "))}</p>`:""}<p style="white-space:pre-wrap">${esc(d.notes||"")}</p>`:""}`;
   try{window.print()}catch(e){toast("Printing isn't available here. Open the file in Chrome to export.")}
 }
+function pdfWithNotes(d,notes,tags){notes=(notes||"").trim();tags=tags||[];
+  if(!notes&&!tags.length){exportPDF(d);return}
+  ask("Include your notes in the PDF? They're private unless you choose to share them.",()=>exportPDF({...d,notes,tags}),"Include notes","Leave out",()=>exportPDF(d))}
 function exportPDF(d){
   if(window.jspdf&&window.jspdf.jsPDF){
     try{buildPDF(window.jspdf.jsPDF,d).save(pdfName(d));toast("PDF saved to your downloads");return}catch(e){console.error(e)}
@@ -1416,7 +1466,7 @@ function exportPDF(d){
   toast("Opening print. Choose “Save as PDF”.");printSheet(d);
 }
 $("pdf").addEventListener("click",()=>{const g=G(),rec=g.from&&S.history.find(h=>h.id===g.from);
-  exportPDF(sheetData(byId(S.scen),g,S.names,rec?rec.at:new Date().toISOString(),g.facs))});
+  pdfWithNotes(sheetData(byId(S.scen),g,S.names,rec?rec.at:new Date().toISOString(),g.facs),g.notes,g.tags)});
 $("shr").addEventListener("click",()=>{const sc=byId(S.scen),g=G();if(!hasPlay(g)){toast("Nothing scored yet.");return}
   doShare(shareText(sc,g,S.names,g.facs,new Date().toISOString(),false),`${sc.name} result`)});
 
@@ -1452,7 +1502,8 @@ function pastHTML(H){
     const t=h.t,w=t[0]===t[1]?"Draw":`${esc(t[0]>t[1]?h.names[0]:h.names[1])} won`;
     return `<div class="pg glass"><div class="top"><h3>${sc.name}</h3><span class="win">${w}</span></div><div class="meta">${srcName(sc.src)} · ${fmtDate(h.at)}${h.edited?" · edited":""}</div>
     <div class="res"><span class="c1">${esc(h.names[0])}${h.facs&&h.facs[0]?`<small>${esc(h.facs[0])}</small>`:""}</span><b class="num"><span class="c1">${t[0]}</span> – <span class="c2">${t[1]}</span></b><span class="c2">${esc(h.names[1])}${h.facs&&h.facs[1]?`<small>${esc(h.facs[1])}</small>`:""}</span></div>
-    <div class="acts"><button class="btn" data-a="open" data-id="${h.id}">Reopen</button><button class="btn" data-a="share" data-id="${h.id}">Share</button><button class="btn" data-a="pdf" data-id="${h.id}">PDF</button><button class="btn del" data-a="del" data-id="${h.id}">Delete</button></div></div>`}).join("")
+    ${h.notes||(h.tags||[]).length?`<div class="pnote">${(h.tags||[]).map(t=>`<span class="ntag">${esc(t)}</span>`).join("")}${h.notes?`<p>${esc(h.notes)}</p>`:""}</div>`:""}
+    <div class="acts"><button class="btn" data-a="open" data-id="${h.id}">Reopen</button><button class="btn" data-a="share" data-id="${h.id}">Share</button><button class="btn" data-a="pdf" data-id="${h.id}">PDF</button><button class="btn" data-a="notes" data-id="${h.id}">Notes</button><button class="btn del" data-a="del" data-id="${h.id}">Delete</button></div></div>`}).join("")
     :'<p class="empty glass">No saved results yet. Start a new game, then tap “Finish &amp; save result” at the end.</p>';
 }
 $("fin").addEventListener("click",()=>{
@@ -1461,17 +1512,18 @@ $("fin").addEventListener("click",()=>{
   const t=totals(sc,g),old=g.from&&S.history.find(h=>h.id===g.from);
   ask(old?`Update the saved ${sc.name} result (${t[0]}–${t[1]})?`:`Save this ${sc.name} result (${t[0]}–${t[1]}) and clear the board?`,()=>{
     const rec={id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:old?old.at:new Date().toISOString(),
-      scen:sc.id,names:[nm(0),nm(1)],facs:(g.facs||[fac(0),fac(1)]).slice(),t,r:clone(g.r)};
+      scen:sc.id,names:[nm(0),nm(1)],facs:(g.facs||[fac(0),fac(1)]).slice(),t,r:clone(g.r),notes:(g.notes||"").trim(),tags:(g.tags||[]).slice()};
     if(old){rec.edited=new Date().toISOString();S.history[S.history.indexOf(old)]=rec}else S.history.push(rec);
     S.games[sc.id]=blankGame(sc);undo=undo.filter(u=>u.id!==sc.id);if(S.active===sc.id)S.active=null;S.scen=null;S.view="home";save();render();scrollTo(0,0);toast(old?"Result updated":"Result saved")},old?"Update":"Save");
 });
 const pastClick=e=>{const b=e.target.closest("button[data-a]");if(!b)return;
   const h=S.history.find(x=>x.id===b.dataset.id);if(!h)return;const sc=byId(h.scen);
-  if(b.dataset.a==="pdf")exportPDF(sheetData(sc,{r:h.r},h.names,h.at,h.facs));
+  if(b.dataset.a==="pdf")pdfWithNotes(sheetData(sc,{r:h.r},h.names,h.at,h.facs),h.notes,h.tags);
+  if(b.dataset.a==="notes")openNotes(h);
   if(b.dataset.a==="share")doShare(shareText(sc,{r:h.r},h.names,h.facs,h.at,true),`${sc.name} result`);
   if(b.dataset.a==="del")ask(`Delete the ${sc.name} result from ${fmtDate(h.at)}? This can't be undone.`,()=>{S.history=S.history.filter(x=>x!==h);save();render()},"Delete");
   if(b.dataset.a==="open"){
-    const op=()=>{S.games[sc.id]={cur:0,r:clone(h.r),from:h.id,names:h.names.slice(),facs:(h.facs||["",""]).slice()};S.names=h.names.slice();S.facs=(h.facs||["",""]).slice();undo=undo.filter(u=>u.id!==sc.id);[0,1].forEach(p=>$("n"+p).value=S.names[p]);S.scen=sc.id;S.active=sc.id;save();render();scrollTo(0,0)};
+    const op=()=>{S.games[sc.id]={cur:0,r:clone(h.r),from:h.id,names:h.names.slice(),facs:(h.facs||["",""]).slice(),notes:h.notes||"",tags:(h.tags||[]).slice()};S.names=h.names.slice();S.facs=(h.facs||["",""]).slice();undo=undo.filter(u=>u.id!==sc.id);[0,1].forEach(p=>$("n"+p).value=S.names[p]);S.scen=sc.id;S.active=sc.id;save();render();scrollTo(0,0)};
     const cur=S.games[sc.id];
     if(hasPlay(cur)&&cur.from!==h.id)ask(`Reopening replaces the ${sc.name} game in progress. Continue?`,op,"Reopen");else op();
   }
@@ -1493,7 +1545,7 @@ $("bimp").addEventListener("change",async e=>{
     const d=JSON.parse(await f.text());
     if(d.app!=="conquest-scenario-scorer"||!Array.isArray(d.history))throw 0;
     const ids=new Set(S.history.map(h=>h.id));let n=0,gm=0;
-    d.history.forEach(h=>{if(h&&typeof h.id==="string"&&/^[\w-]+$/.test(h.id)&&typeof h.at==="string"&&byId(h.scen)&&Array.isArray(h.r)&&h.r.length===10&&Array.isArray(h.names)&&h.names.length===2&&Array.isArray(h.t)&&h.t.length===2&&!ids.has(h.id)){S.history.push(h);n++}});
+    d.history.forEach(h=>{if(h&&typeof h.id==="string"&&/^[\w-]+$/.test(h.id)&&typeof h.at==="string"&&byId(h.scen)&&Array.isArray(h.r)&&h.r.length===10&&Array.isArray(h.names)&&h.names.length===2&&Array.isArray(h.t)&&h.t.length===2&&!ids.has(h.id)){if(typeof h.notes!=="string")delete h.notes;if(!Array.isArray(h.tags)||!h.tags.every(t=>typeof t==="string"))delete h.tags;S.history.push(h);n++}});
     Object.entries(d.games||{}).forEach(([k,g])=>{if(byId(k)&&g&&Array.isArray(g.r)&&g.r.length===10&&!hasPlay(S.games[k])&&hasPlay(g)){S.games[k]=g;gm++}});
     save();render();toast(`Imported ${n} result${n===1?"":"s"}${gm?` and ${gm} game${gm===1?"":"s"} in progress`:""}`);
   }catch(err){toast("That file isn't a scorer backup.")}
@@ -1582,7 +1634,7 @@ $("hist").addEventListener("click",e=>{const tr=e.target.closest("tr[data-k]");i
 // ---------- Undo ----------
 let undo=[];
 const snap=()=>{undo.push({id:S.scen,g:JSON.stringify(G())});if(undo.length>60)undo.shift()};
-$("undo").addEventListener("click",()=>{for(let k=undo.length-1;k>=0;k--){if(undo[k].id===S.scen){S.games[S.scen]=JSON.parse(undo[k].g);undo.splice(k,1);save();render();toast("Undone");return}}});
+$("undo").addEventListener("click",()=>{for(let k=undo.length-1;k>=0;k--){if(undo[k].id===S.scen){const cur=G(),rg=JSON.parse(undo[k].g);rg.notes=cur.notes;rg.tags=cur.tags;S.games[S.scen]=rg;undo.splice(k,1);save();render();toast("Undone");return}}});
 // ---------- Share ----------
 function shareText(sc,g,names,facs,iso,final){
   const N=[0,1].map(p=>withFac((names[p]||"").trim()||`Player ${p+1}`,((facs||[])[p]||"").trim()));
@@ -1614,6 +1666,57 @@ function applyZoom(){const z=ZOOMS.some(([v])=>v===S.zoom)?S.zoom:1;document.doc
   placeInd();if(typeof drawChart==="function")drawChart()}
 $("zoomc").addEventListener("click",e=>{const b=e.target.closest("button[data-z]");if(!b)return;S.zoom=+b.dataset.z;save();applyZoom()});
 applyZoom();
+
+// ---------- Notes ----------
+const NTAGS=["Mistake","Lesson","Deployment","Good play","List idea"];
+const tagsHTML=on=>NTAGS.map(t=>`<button type="button" data-t="${t}" class="${on.includes(t)?"on":""}" aria-pressed="${on.includes(t)}">${t}</button>`).join("");
+const togTag=(a,t)=>a.includes(t)?a.filter(x=>x!==t):a.concat(t);
+$("notes").addEventListener("input",()=>{G().notes=$("notes").value;save()});
+$("ntags").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;const g=G(),t=b.dataset.t;g.tags=togTag(g.tags||[],t);save();$("ntags").innerHTML=tagsHTML(g.tags);refocus(`#ntags button[data-t="${t}"]`)});
+let nedH=null,nedTags=[];
+function openNotes(h){nedH=h;nedTags=(h.tags||[]).slice();$("ndsub").textContent=`${byId(h.scen).name} · ${fmtDate(h.at)}`;$("nedtags").innerHTML=tagsHTML(nedTags);$("nedtxt").value=h.notes||"";$("ndlg").classList.add("show");setTimeout(()=>$("nedtxt").focus(),60)}
+$("nedtags").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;nedTags=togTag(nedTags,b.dataset.t);$("nedtags").innerHTML=tagsHTML(nedTags)});
+$("ndno").addEventListener("click",()=>$("ndlg").classList.remove("show"));
+$("ndyes").addEventListener("click",()=>{$("ndlg").classList.remove("show");if(!nedH)return;
+  nedH.notes=$("nedtxt").value.trim();nedH.tags=nedTags.slice();
+  const g=S.games[nedH.scen];if(g&&g.from===nedH.id){g.notes=nedH.notes;g.tags=nedTags.slice()}
+  save();render();toast("Notes saved")});
+
+// ---------- Random scenario ----------
+if(!S.rnd||!Array.isArray(S.rnd.ex))S.rnd={ex:[],recent:false};
+const GROUPS=["pack","tour","core"];
+let rPick=null,rTimer=null;
+const rPool=()=>SC.filter(sc=>!S.rnd.ex.includes(sc.id));
+const recentIds=()=>S.history.slice().sort((a,b)=>b.at.localeCompare(a.at)).map(h=>h.scen).filter((x,i,a)=>a.indexOf(x)===i).slice(0,3);
+const tableSize=sc=>`${sc.w/12}' × ${sc.h/12}' table`;
+const rresHTML=(sc,spin)=>`<div class="rres${spin?" spin":""}">${miniBoard(sc)}<div><small class="rsrc">${srcName(sc.src)} · ${tableSize(sc)}</small><h3>${sc.name}</h3><p>${sc.blurb}</p>${spin?"":`<div class="acts"><button class="btn pri" data-r="play">Play ${sc.name}</button><button class="btn" data-r="again">Reroll</button></div>`}</div></div>`;
+function renderRnd(){
+  const inc=sc=>!S.rnd.ex.includes(sc.id);
+  $("rgs").innerHTML=GROUPS.map(g=>{const all=SC.filter(s=>s.src===g),n=all.filter(inc).length;
+    return `<label class="chk"><input type="checkbox" data-g="${g}"${n===all.length?" checked":""}>${srcName(g)}<small>${n}/${all.length}</small></label>`}).join("");
+  GROUPS.forEach(g=>{const all=SC.filter(s=>s.src===g),n=all.filter(inc).length;$("rgs").querySelector(`[data-g="${g}"]`).indeterminate=n>0&&n<all.length});
+  $("rscs").innerHTML=GROUPS.map(g=>`<h4>${srcName(g)}</h4>`+SC.filter(s=>s.src===g).map(s=>`<label class="chk"><input type="checkbox" data-s="${s.id}"${inc(s)?" checked":""}>${s.name}</label>`).join("")).join("");
+  $("rrec").checked=!!S.rnd.recent;
+  const n=rPool().length;$("rcount").textContent=n?`${n} scenario${n===1?"":"s"} in the draw`:"Tick at least one scenario";
+  $("rgo").disabled=!n||!!rTimer;
+  if(!rTimer)$("rres").innerHTML=rPick&&byId(rPick)?rresHTML(byId(rPick)):"";
+}
+$("rgs").addEventListener("change",e=>{const g=e.target.dataset.g;if(!g)return;const ids=SC.filter(s=>s.src===g).map(s=>s.id);
+  S.rnd.ex=S.rnd.ex.filter(x=>!ids.includes(x));if(!e.target.checked)S.rnd.ex.push(...ids);save();renderRnd();refocus(`#rgs input[data-g="${g}"]`)});
+$("rscs").addEventListener("change",e=>{const id=e.target.dataset.s;if(!id)return;S.rnd.ex=S.rnd.ex.filter(x=>x!==id);if(!e.target.checked)S.rnd.ex.push(id);save();renderRnd();refocus(`#rscs input[data-s="${id}"]`)});
+$("rrec").addEventListener("change",e=>{S.rnd.recent=e.target.checked;save()});
+function randomise(){
+  let pool=rPool();if(!pool.length||rTimer)return;
+  if(S.rnd.recent){const rc=recentIds(),p2=pool.filter(s=>!rc.includes(s.id));if(p2.length)pool=p2;else toast("Every ticked scenario was played recently, so all of them are in the draw.")}
+  if(pool.length>1&&rPick)pool=pool.filter(s=>s.id!==rPick);
+  const pick=pool[Math.floor(Math.random()*pool.length)].id;
+  if(pool.length<2||matchMedia("(prefers-reduced-motion:reduce)").matches){rPick=pick;renderRnd();return}
+  let n=0;$("rgo").disabled=true;
+  rTimer=setInterval(()=>{if(++n>=12){clearInterval(rTimer);rTimer=null;rPick=pick;renderRnd();const r=$("rres").querySelector(".rres");if(r)r.classList.add("land");return}
+    $("rres").innerHTML=rresHTML(pool[(n+Math.floor(Math.random()*pool.length))%pool.length],true)},70);
+}
+$("rgo").addEventListener("click",randomise);
+$("rres").addEventListener("click",e=>{const b=e.target.closest("button[data-r]");if(!b)return;if(b.dataset.r==="again")randomise();else if(rPick)startGame(rPick)});
 
 // ---------- Install as an app ----------
 let instEvt=null;
