@@ -1966,7 +1966,18 @@ function standings(v){const P=v.league.points,rows=v.players.map(p=>({p,P:0,W:0,
   v.matches.filter(m=>m.status==="confirmed"&&m.t).forEach(m=>{const a=by[m.p1],b=by[m.p2];if(!a||!b)return;const[x,y]=m.t;
     a.P++;b.P++;a.F+=x;a.A+=y;b.F+=y;b.A+=x;
     if(x>y){a.W++;b.L++;a.Pts+=P.w;b.Pts+=P.l}else if(y>x){b.W++;a.L++;b.Pts+=P.w;a.Pts+=P.l}else{a.D++;b.D++;a.Pts+=P.d;b.Pts+=P.d}});
-  return rows.sort((a,b)=>b.Pts-a.Pts||(b.F-b.A)-(a.F-a.A)||b.F-a.F||a.p.name.localeCompare(b.p.name))}
+  // Ties on points: head to head between the tied players (league points from their games against each other;
+  // with 3+ tied it's a mini-table, re-applied to any smaller group still level), then VP difference, VP scored, name.
+  const ms=v.matches.filter(m=>m.status==="confirmed"&&m.t),fb=(a,b)=>(b.F-b.A)-(a.F-a.A)||b.F-a.F||a.p.name.localeCompare(b.p.name);
+  const h2h=g=>{const ids=new Set(g.map(r=>r.p.id)),h=Object.fromEntries(g.map(r=>[r.p.id,0]));
+    ms.forEach(m=>{if(!ids.has(m.p1)||!ids.has(m.p2))return;const[x,y]=m.t;
+      if(x>y){h[m.p1]+=P.w;h[m.p2]+=P.l}else if(y>x){h[m.p2]+=P.w;h[m.p1]+=P.l}else{h[m.p1]+=P.d;h[m.p2]+=P.d}});return h};
+  const order=g=>{if(g.length<2)return g;const h=h2h(g);g.sort((a,b)=>h[b.p.id]-h[a.p.id]);const out=[];
+    for(let i=0;i<g.length;){let j=i;while(j<g.length&&h[g[j].p.id]===h[g[i].p.id])j++;const sub=g.slice(i,j);
+      out.push(...(sub.length===g.length?sub.sort(fb):order(sub)));i=j}return out};
+  rows.sort((a,b)=>b.Pts-a.Pts);const out=[];
+  for(let i=0;i<rows.length;){let j=i;while(j<rows.length&&rows[j].Pts===rows[i].Pts)j++;out.push(...order(rows.slice(i,j)));i=j}
+  return out}
 const recFor=id=>S.history.filter(h=>h.lg&&h.lg.match===id).sort((a,b)=>b.at.localeCompare(a.at))[0];
 function renderLeagues(){const on=!!leagueAPI();$("lgsec").hidden=!on;if(!on)return;
   $("lglist").innerHTML=S.leagues.map(l=>{const v=S.lgc[l.token],n=v?lgTodo(v):0;
@@ -2006,7 +2017,7 @@ function renderLeague(){
       +v.players.map(p=>`<div class="plk"><span><b>${esc(p.name)}</b>${p.faction?` <small>${esc(p.faction)}</small>`:""}</span><button class="sbtn" data-lk="${p.id}" data-how="copy">Copy link</button><button class="sbtn" data-lk="${p.id}" data-how="share">Share</button></div>`).join("")
       +`<div class="acts" style="margin-top:12px"><button class="btn" data-lk="all">Copy all links</button><button class="btn" data-lk="admin">Copy organiser link</button></div><p class="hint">Keep the organiser link to yourself: it can change results and delete the league.</p>`}
   // table
-  const st=standings(v);$("lgtsub").textContent=`Win ${P.w} · Draw ${P.d} · Loss ${P.l}`;
+  const st=standings(v);$("lgtsub").textContent=`Win ${P.w} · Draw ${P.d} · Loss ${P.l} · ties: head to head`;
   $("lgt").innerHTML=`<thead><tr><th>#</th><th>Player</th><th>P</th><th>W</th><th>D</th><th>L</th><th>VP</th><th>+/−</th><th>Pts</th></tr></thead><tbody>${st.map((r,i)=>`<tr class="${r.p.id===v.me?"me":""}"><td>${i+1}</td><td>${esc(r.p.name)}</td><td>${r.P}</td><td>${r.W}</td><td>${r.D}</td><td>${r.L}</td><td>${r.F}</td><td>${r.F-r.A>0?"+":""}${r.F-r.A}</td><td><b>${r.Pts}</b></td></tr>`).join("")}</tbody>`;
   // fixtures
   const done=v.matches.filter(m=>m.status==="confirmed").length;$("lgfsub").textContent=`${done} of ${v.matches.length} confirmed · each pair plays ${v.league.legs===2?"twice":"once"}`;
