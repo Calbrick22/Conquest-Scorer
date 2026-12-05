@@ -82,11 +82,12 @@ function roundRobin(ids, legs) {
 
 // ---------- notifications ----------
 let webpush, vapidKeys;
-const wp = () => webpush || (webpush = require("web-push"));
+// web-push is an ES module, so load it with import() rather than require().
+const wp = async () => webpush || (webpush = (m => m.default || m)(await import("web-push")));
 async function vapid() {
   if (vapidKeys) return vapidKeys;
   let r = await q("SELECT v FROM cl_config WHERE k='vapid'");
-  if (!r.rows[0]) { await q("INSERT INTO cl_config(k,v) VALUES('vapid',$1) ON CONFLICT DO NOTHING", [JSON.stringify(wp().generateVAPIDKeys())]); r = await q("SELECT v FROM cl_config WHERE k='vapid'"); }
+  if (!r.rows[0]) { await q("INSERT INTO cl_config(k,v) VALUES('vapid',$1) ON CONFLICT DO NOTHING", [JSON.stringify((await wp()).generateVAPIDKeys())]); r = await q("SELECT v FROM cl_config WHERE k='vapid'"); }
   return (vapidKeys = JSON.parse(r.rows[0].v));
 }
 // Send a notification to some players (ids) and/or "admin". Never throws, never takes more than ~6s.
@@ -97,11 +98,11 @@ async function notify(leagueId, holders, msg) {
     const r = await q(`SELECT p.endpoint, p.sub, p.app_url, COALESCE(pl.token, l.admin_token) AS token FROM cl_push p
       JOIN cl_leagues l ON l.id=p.league_id LEFT JOIN cl_players pl ON pl.id=p.holder WHERE p.league_id=$1 AND p.holder = ANY($2)`, [leagueId, hs]);
     if (!r.rows.length) return;
-    const v = await vapid(), opts = { vapidDetails: { subject: process.env.VAPID_SUBJECT || "https://github.com/Calbrick22/Conquest-Scorer", publicKey: v.publicKey, privateKey: v.privateKey }, TTL: 3 * 86400, timeout: 5000 };
+    const v = await vapid(), w = await wp(), opts = { vapidDetails: { subject: process.env.VAPID_SUBJECT || "https://github.com/Calbrick22/Conquest-Scorer", publicKey: v.publicKey, privateKey: v.privateKey }, TTL: 3 * 86400, timeout: 5000 };
     const send = row => {
       const body = JSON.stringify({ ...msg, url: row.app_url + "#league=" + row.token });
       if (process.env.PUSH_MOCK_FILE) { require("fs").appendFileSync(process.env.PUSH_MOCK_FILE, JSON.stringify({ endpoint: row.endpoint, ...JSON.parse(body) }) + "\n"); return Promise.resolve(); }
-      return wp().sendNotification(row.sub, body, opts).catch(e => {
+      return w.sendNotification(row.sub, body, opts).catch(e => {
         if (e.statusCode === 404 || e.statusCode === 410) return q("DELETE FROM cl_push WHERE endpoint=$1", [row.endpoint]);
         console.error("push failed", e.statusCode || e.message);
       });
