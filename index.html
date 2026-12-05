@@ -1100,7 +1100,8 @@ const nm=p=>(S.names[p]||"").trim()||`Player ${p+1}`;
 const FACTIONS=["The Hundred Kingdoms","The Spires","Dweghom","Nords","The Old Dominion","W'adrhŭn","Yoroni","Sorcerer Kings","City States","Weaver Courts"];
 const fac=p=>(S.facs[p]||"").trim();
 const withFac=(n,f)=>f?`${n} (${f})`:n;
-const pdfSafe=t=>String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[\u2018\u2019]/g,"'").replace(/[\u2013\u2014]/g,"-").replace(/[^\x20-\x7E\xA0-\xFF]/g,"");
+const pdfSafe=t=>String(t).normalize("NFC").replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,"-").replace(/[^\x20-\x7E\xA0-\xFF]/g,c=>c.normalize("NFD").replace(/[^\x20-\x7E\xA0-\xFF]/g,""));
+const pdfName1=t=>pdfSafe(t).replace(/\s+/g," ").trim();
 const G=()=>{const sc=byId(S.scen);if(!S.games[sc.id])S.games[sc.id]=blankGame(sc);return S.games[sc.id]};
 
 // zone state: 0 empty, 1 P1, 2 P2, 3 burned by P1, 4 burned by P2
@@ -1345,18 +1346,20 @@ function sheetData(sc,g,names,iso,facs){
 }
 const pdfName=d=>`Conquest-${d.sc.name.replace(/\s+/g,"-")}-${d.iso.slice(0,10)}.pdf`;
 function buildPDF(J,d){
-  d={...d,n:d.n.map(pdfSafe),fc:d.fc.map(pdfSafe),res:pdfSafe(d.res),rows:d.rows.map(r=>({...r,da:pdfSafe(r.da),db:pdfSafe(r.db),pr:pdfSafe(r.pr)})),date:pdfSafe(d.date)};
+  {const n=d.n.map((x,p)=>pdfName1(x)||`Player ${p+1}`);d={...d,n,fc:d.fc.map(pdfName1),res:d.t[0]===d.t[1]?"Draw":`${d.t[0]>d.t[1]?n[0]:n[1]} wins`,rows:d.rows.map(r=>({...r,da:pdfSafe(r.da),db:pdfSafe(r.db),pr:pdfSafe(r.pr)})),date:pdfSafe(d.date)}}
   const doc=new J({orientation:"landscape",unit:"pt",format:"a4"}),W=842,M=36;
   const RED=[168,28,34],P1=[179,38,45],P2=[34,87,143],GREY=[98,93,87];
   doc.setFillColor(...RED);doc.rect(0,0,W,58,"F");
   doc.setTextColor(255);doc.setFont("helvetica","bold");doc.setFontSize(22);doc.text(`${d.sc.name} - Scorecard`,M,37);
   doc.setFontSize(10);doc.setFont("helvetica","normal");doc.text(pdfSafe(`Conquest TLAoK  |  ${srcName(d.sc.src)}  |  ${d.date}`),W-M,37,{align:"right"});
-  let y=92;doc.setFontSize(26);doc.setFont("helvetica","bold");
-  const a=`${d.n[0]}  ${d.t[0]}`,v="  v  ";
+  let y=92;
+  const a=`${d.n[0]}  ${d.t[0]}`,v="  v  ",b=`${d.t[1]}  ${d.n[1]}`,rt=`Result: ${d.res}`;
+  doc.setFont("helvetica","bold");doc.setFontSize(12);const rw=doc.getTextWidth(rt);
+  doc.setFontSize(26);const room=W-2*M-rw-20,need=doc.getTextWidth(a+v+b);if(need>room)doc.setFontSize(Math.max(14,26*room/need));
   doc.setTextColor(...P1);doc.text(a,M,y);const w1=doc.getTextWidth(a);
   doc.setTextColor(...GREY);doc.text(v,M+w1,y);const w2=doc.getTextWidth(v);
-  doc.setTextColor(...P2);doc.text(`${d.t[1]}  ${d.n[1]}`,M+w1+w2,y);
-  doc.setFontSize(12);doc.setTextColor(30);doc.text(`Result: ${d.res}`,W-M,y,{align:"right"});
+  doc.setTextColor(...P2);doc.text(b,M+w1+w2,y);
+  doc.setFontSize(12);doc.setTextColor(30);doc.text(rt,W-M,y,{align:"right"});
   if(d.fc[0]||d.fc[1]){y+=18;doc.setFontSize(10.5);doc.setFont("helvetica","normal");doc.setTextColor(...GREY);doc.text(`${d.n[0]}: ${d.fc[0]||"-"}    ${d.n[1]}: ${d.fc[1]||"-"}`,M,y)}
   y+=26;
   const off=d.sc.priority?1:0;
