@@ -785,8 +785,11 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
   .hero{padding:16px 18px 14px}
   .pane{padding:18px}.cta .btn{flex:1 1 100%}.donut{gap:20px}.donut svg{width:120px;height:120px}
   .rc .rtop{grid-template-columns:110px minmax(0,1fr)}
-  .vt tbody td{padding:10px}
+  .vt tbody td{padding:10px 8px}.vt th{max-width:84px;padding:0 8px 4px}.vt tfoot td{padding:12px 8px 0}
+  .vt tbody td:first-child{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto;padding-left:12px}
   .sec{margin-top:34px}
+  html.zl .wrap{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+  html.zl .pane{padding:14px}html.zl .vt th{max-width:68px;padding:0 6px 4px}html.zl .vt tbody td{padding:10px 6px}html.zl .vt tbody td:first-child{padding-left:10px}html.zl .vt tfoot td{padding:12px 6px 0}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{
@@ -862,6 +865,13 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
         <label class="btn" for="bimp" tabindex="0" id="bimpl">Import backup</label>
         <input type="file" id="bimp" accept=".json,application/json" hidden>
       </div>
+    </div>
+  </section>
+  <section class="sec">
+    <div class="sh"><h2>Display size</h2><span>Make text and buttons bigger</span></div>
+    <div class="glass pane">
+      <div class="who" id="zoomc" role="group" aria-label="Display size"></div>
+      <p class="hint">Saved on this device. Useful if the installed app looks smaller than the page did in your browser.</p>
     </div>
   </section>
 </main>
@@ -1595,6 +1605,14 @@ async function grabWake(){if(!wakeOK||!S.wake||wl||document.visibilityState!=="v
 function dropWake(){if(wl){wl.release().catch(()=>{});wl=null}}
 $("wake").addEventListener("click",()=>{S.wake=!S.wake;save();updWake();if(S.wake){grabWake();toast("Screen will stay on during the game")}else dropWake()});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")grabWake()});
+
+// ---------- Display size ----------
+const ZOOMS=[[1,"Standard"],[1.1,"Large"],[1.2,"Larger"]];
+function applyZoom(){const z=ZOOMS.some(([v])=>v===S.zoom)?S.zoom:1;document.documentElement.style.zoom=z===1?"":String(z);document.documentElement.classList.toggle("zl",z>1);
+  $("zoomc").innerHTML=ZOOMS.map(([v,l])=>`<button data-z="${v}" class="${v===z?"on":""}" aria-pressed="${v===z}">${l}</button>`).join("");
+  placeInd();if(typeof drawChart==="function")drawChart()}
+$("zoomc").addEventListener("click",e=>{const b=e.target.closest("button[data-z]");if(!b)return;S.zoom=+b.dataset.z;save();applyZoom()});
+applyZoom();
 
 // ---------- Install as an app ----------
 let instEvt=null;
