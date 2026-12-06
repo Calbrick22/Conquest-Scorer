@@ -1474,7 +1474,9 @@ function renderGame(){
   {const rb=$("rounds"),on=rb.querySelector(".on");if(on){const left=on.offsetLeft-(rb.clientWidth-on.offsetWidth)/2;if(Math.abs(rb.scrollLeft-left)>2)rb.scrollTo({left,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}}
 }
 const refocus=sel=>{const el=document.querySelector(sel);if(el&&!el.disabled)el.focus({preventScroll:true})};
-const render=()=>S.scen?(renderGame(),drawChart()):S.view==="new"?renderNew():S.view==="history"?renderHistory():S.view==="rulesv"?renderRules():S.view==="league"&&S.lgcur?renderLeague():S.view==="lnew"?renderLNew():renderHome();
+var navReady=false;
+const render=()=>{render0();if(navReady)navSync()};
+const render0=()=>S.scen?(renderGame(),drawChart()):S.view==="new"?renderNew():S.view==="history"?renderHistory():S.view==="rulesv"?renderRules():S.view==="league"&&S.lgcur?renderLeague():S.view==="lnew"?renderLNew():renderHome();
 
 // ---------- Events ----------
 $("list").addEventListener("click",e=>{const b=e.target.closest(".sc");if(b)startGame(b.dataset.id)});
@@ -1946,11 +1948,11 @@ $("syncp").addEventListener("click",async e=>{const b=e.target.closest("button[d
   if(a==="leave")ask("Turn off sync on this device? Your results stay on this device and in the synced copy; this device just stops syncing.",()=>{saveSyncCfg(null);syncK=null;setSync("");render();toast("Sync is off on this device")},"Turn off");
   if(a==="wipe")ask("Delete the synced copy? Sync stops on all your devices. Each device keeps the results it already has.",async()=>{try{const K=await syncKeys(c);await sapi({action:"delete",id:c.id,auth:K.auth});saveSyncCfg(null);syncK=null;setSync("");render();toast("Synced copy deleted")}catch(err){toast(err.message)}},"Delete");
 });
-addEventListener("hashchange",()=>{if(/sync=/.test(location.hash)){const h=location.hash;history.replaceState(null,"",location.pathname+location.search);syncJoin(h)}});
+addEventListener("hashchange",()=>{if(/sync=/.test(location.hash)){const h=location.hash;history.replaceState(history.state,"",location.pathname+location.search);syncJoin(h)}});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncNow()});
 addEventListener("online",()=>syncNow());
 setInterval(()=>{if(document.visibilityState==="visible"&&!syncing)syncNow()},60000);
-{const h=location.hash;if(/sync=/.test(h)){history.replaceState(null,"",location.pathname+location.search);setTimeout(()=>syncJoin(h),300)}else setTimeout(syncNow,500)}
+{const h=location.hash;if(/sync=/.test(h)){history.replaceState(history.state,"",location.pathname+location.search);setTimeout(()=>syncJoin(h),300)}else setTimeout(syncNow,500)}
 
 // ---------- League ----------
 // League server (Vercel function + Neon). Empty: use api/league on the same site as the app.
@@ -2159,7 +2161,7 @@ function renderPlayer(v,mine){
     :'<p class="empty glass">No confirmed results yet.</p>'}
 function openRound(n){lgRnd=n;render();scrollTo(0,0)}
 $("lgrsel").addEventListener("change",e=>{const n=parseInt(e.target.value,10);if(n)openRound(n)});
-$("lgback").addEventListener("click",()=>{lgRnd=null;render();scrollTo(0,0)});
+$("lgback").addEventListener("click",()=>navBack({v:"league",lg:S.lgcur,rnd:null},()=>{lgRnd=null;render();scrollTo(0,0)}));
 const stepRound=d=>{const v=S.lgc[S.lgcur];if(!v)return;const R=v.rounds.map(r=>r.n),i=R.indexOf(lgRnd)+d;if(i>=0&&i<R.length)openRound(R[i])};
 $("lgprv").addEventListener("click",()=>stepRound(-1));$("lgnxt").addEventListener("click",()=>stepRound(1));
 $("lgdash").addEventListener("click",e=>{const b=e.target.closest("button[data-rn]");if(b)openRound(+b.dataset.rn)});
@@ -2275,9 +2277,46 @@ $("lgmake").addEventListener("click",async()=>{
   finally{b.disabled=false;b.textContent="Create league"}});
 // open a league from a link (#league=TOKEN)
 function fromHash(){const m=location.hash.match(/league=([\w-]{16,64})/);if(!m)return false;
-  history.replaceState(null,"",location.pathname+location.search);lgRnd=null;addLeague(m[1]);S.lgcur=m[1];S.scen=null;S.view="league";lgErr=null;save();refreshLeague(m[1]);return true}
+  history.replaceState(history.state,"",location.pathname+location.search);lgRnd=null;addLeague(m[1]);S.lgcur=m[1];S.scen=null;S.view="league";lgErr=null;save();refreshLeague(m[1]);return true}
 addEventListener("hashchange",()=>{if(fromHash())render()});
 if(!fromHash()&&S.view==="league"&&S.lgcur&&!S.scen)refreshLeague(S.lgcur);
+
+// ---------- Phone back button: step back through screens ----------
+// Each screen change adds a browser history entry, so the system back button (and
+// back gestures) returns to the previous screen, and closes an open dialog first,
+// instead of leaving the app.
+const navKey=()=>S.scen?{v:"game",scen:S.scen}:{v:S.view||"home",lg:S.view==="league"?S.lgcur:null,rnd:S.view==="league"?lgRnd:null};
+const sameNav=(a,b)=>!!a&&!!b&&a.v===b.v&&(a.scen||null)===(b.scen||null)&&(a.lg||null)===(b.lg||null)&&(a.rnd??null)===(b.rnd??null);
+const navURL=()=>location.pathname+location.search;
+let navPop=false,navStack=[];
+const navIdx=()=>history.state&&Number.isInteger(history.state.i)?history.state.i:0;
+function navSync(){if(navPop)return;const k=navKey(),st=history.state||{},cur=st.nav,i=navIdx();
+  if(sameNav(k,cur))return;
+  // a game screen that was finished, cleared or never started isn't worth going back to
+  if(cur&&cur.v==="game"&&!hasPlay(S.games[cur.scen])){
+    if(i>0&&sameNav(navStack[i-1],k)){navPop=true;history.back();setTimeout(()=>{navPop=false},0);return} // e.g. finished a game started from Home
+    history.replaceState({nav:k,i},"",navURL());navStack[i]=k;return}
+  history.pushState({nav:k,i:i+1},"",navURL());navStack.length=i+1;navStack[i+1]=k}
+// In-app back buttons: go back in history when that's where they lead, so the two agree.
+function navBack(target,fallback){const i=navIdx();if(i>0&&sameNav(navStack[i-1],target))history.back();else fallback()}
+const DLGS=["fdlg","ndlg","sdlg","dlg"];
+addEventListener("popstate",e=>{
+  const st=e.state&&e.state.nav?e.state.nav:{v:"home"},open=DLGS.find(id=>$(id).classList.contains("show"));
+  if(open){ // close the dialog and stay on this screen
+    $(open).classList.remove("show");history.pushState({nav:navKey(),i:navIdx()+1},"",navURL());navStack[navIdx()]=navKey();return}
+  navPop=true;
+  try{
+    if(st.v==="game"){if(S.games[st.scen]&&byId(st.scen))continueGame(st.scen);else{S.scen=null;S.view="home";save();render()}}
+    else{S.scen=null;S.view=st.v;
+      if(st.v==="league"){if(st.lg&&S.leagues.some(l=>l.token===st.lg)){if(S.lgcur!==st.lg){S.lgcur=st.lg;lgErr=null;refreshLeague(st.lg)}lgRnd=st.rnd??null}else S.view="home"}
+      save();render()}
+    scrollTo(0,0)}
+  finally{navPop=false}
+  const k=navKey();if(!sameNav(k,st))history.replaceState({nav:k,i:navIdx()},"",navURL());navStack[navIdx()]=k});
+// Start with Home underneath whatever screen the app opens on, so back goes Home before it leaves.
+{const k=navKey();history.replaceState({nav:{v:"home"},i:0},"",navURL());navStack=[{v:"home"}];
+  if(!sameNav(k,{v:"home"})){history.pushState({nav:k,i:1},"",navURL());navStack[1]=k}
+  navReady=true}
 
 // ---------- Install as an app ----------
 let instEvt=null;
