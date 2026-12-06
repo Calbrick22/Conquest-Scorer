@@ -548,7 +548,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible,label.btn:focus-v
 .rscs h4{grid-column:1/-1;margin:8px 0 0;font-size:var(--xs);font-weight:600;color:var(--mute)}
 .rscs .chk{min-height:44px;font-weight:500;padding:0 12px;gap:8px;line-height:1.25}.rscs .chk input{width:20px;height:20px}
 .rscs h4 .sbtn{margin-left:8px;min-height:30px;padding:0 10px}
-#lgmw[hidden]+#lgadm{margin-top:0}.npane{padding:12px 14px;margin-bottom:14px}.nrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.nrow>span{flex:1 1 200px;min-width:0}.nrow .btn{flex:0 0 auto;min-height:40px;padding:0 18px}.nrow .sbtn{margin:0}.nrow small{display:block;color:var(--ink2);margin-top:2px;line-height:1.35}
+#lgmw[hidden]+#lgadm{margin-top:0}.undrawn{color:var(--mute);font-weight:500}.fxsc{font-size:var(--xs);color:var(--ink2);margin-bottom:2px}
+.npane{padding:12px 14px;margin-bottom:14px}.nrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.nrow>span{flex:1 1 200px;min-width:0}.nrow .btn{flex:0 0 auto;min-height:40px;padding:0 18px}.nrow .sbtn{margin:0}.nrow small{display:block;color:var(--ink2);margin-top:2px;line-height:1.35}
 #league .acts .btn,#syncp .acts .btn{white-space:normal;line-height:1.2;padding:8px 14px}
 .chk.rrec{margin-top:8px;font-weight:500;background:transparent;box-shadow:none;padding:0 4px;min-height:44px}
 #rres{margin-top:14px}#rres:empty{display:none}
@@ -953,6 +954,8 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
   <section class="sec" id="lgadm" hidden>
     <div class="sh"><h2>Player links</h2><span>Send each player their own link</span></div>
     <div class="glass pane" id="lglinks"></div>
+    <div class="sh" style="margin-top:18px"><h2>Scenarios</h2></div>
+    <div class="glass pane"><div class="who" id="lgsmode" role="group" aria-label="Scenario chosen" style="margin:0 0 8px"><button data-pg="0">Per round</button><button data-pg="1">Drawn per game</button></div><p class="hint" id="lgsmodeh" style="margin:0"></p></div>
   </section>
   <section class="sec">
     <div class="sh"><h2>Table</h2><span id="lgtsub"></span></div>
@@ -985,7 +988,7 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
   </section>
   <section class="sec">
     <div class="sh"><h2>Scenarios</h2><span id="lgsc"></span></div>
-    <div class="glass pane"><p class="hint" style="margin:0 0 10px">Each round is given one of these at random. You can change a round's scenario later, until a result is in.</p><div class="rscs" id="lgscs"></div></div>
+    <div class="glass pane"><div class="fl">Scenario chosen<div class="who" id="lgmode" role="group" aria-label="Scenario chosen" style="margin:0"><button data-pg="0">Per round</button><button data-pg="1">Per game</button></div></div><p class="hint" id="lgmodeh" style="margin:0 0 10px"></p><div class="rscs" id="lgscs"></div></div>
   </section>
   <section class="sec">
     <div class="glass pane">
@@ -1946,6 +1949,7 @@ const lgLink=tok=>location.origin+location.pathname+"#league="+tok;
 const pName=(v,id)=>(v.players.find(p=>p.id===id)||{name:"?"}).name;
 const pFac=(v,id)=>(v.players.find(p=>p.id===id)||{}).faction||"";
 const rScen=(v,n)=>(v.rounds.find(r=>r.n===n)||{}).scenario;
+const mScen=(v,m)=>m.scenario||(v.league.perGame?null:rScen(v,m.round));
 const lgWho=v=>v.role==="admin"?"Organiser":pName(v,v.me);
 function keepView(tok,v){S.lgc[tok]=v;const e=S.leagues.find(l=>l.token===tok),x={token:tok,name:v.league.name,role:v.role,who:lgWho(v)};
   if(e)Object.assign(e,x);else S.leagues.push(x);save()}
@@ -1994,10 +1998,11 @@ function renderLeague(){
   // my matches
   if(!admin){$("lgmw").hidden=false;const mine=v.matches.filter(m=>m.p1===v.me||m.p2===v.me);
     $("lgmsub").textContent=`${mine.filter(m=>m.status==="confirmed").length} of ${mine.length} played`;
-    $("lgm").innerHTML=mine.map(m=>{const sc=byId(rScen(v,m.round)),side=m.p1===v.me?0:1,opp=pName(v,side?m.p1:m.p2),lk=m.lists.locked,[cls,lab]=stLabel(v,m),rec=recFor(m.id),g=sc&&S.games[sc.id];
+    $("lgm").innerHTML=mine.map(m=>{const sc=byId(mScen(v,m)),side=m.p1===v.me?0:1,opp=pName(v,side?m.p1:m.p2),lk=m.lists.locked,[cls,lab]=stLabel(v,m),rec=recFor(m.id),g=sc&&S.games[sc.id];
       const B=(a,t,pri)=>`<button class="btn${pri?" pri":""}" data-la="${a}" data-m="${m.id}">${t}</button>`,bs=[];
       const theirs=m.status==="submitted"&&m.submittedBy!==v.me;
       if(theirs)bs.push(B("confirm","Confirm",1),B("dispute","Dispute"));
+      else if(!sc&&m.status==="open")bs.push(B("draw","Draw scenario",1));
       else if(m.status!=="confirmed"){
         if(g&&g.lg&&g.lg.match===m.id&&hasPlay(g))bs.push(B("play","Continue game",1));
         else if(rec&&m.status!=="submitted"){bs.push(B("submit","Send result",1),B("edit","Edit result"))}
@@ -2005,7 +2010,7 @@ function renderLeague(){
         else bs.push(B("play","Play",1))}
       if(!lk[side])bs.push(B("lock","Lock army list"));else if(lk[0]&&lk[1])bs.push(B("lists","View lists"));else bs.push(B("mylist","Your list"));
       if(m.result&&m.result.r)bs.push(B("card","Scorecard"));
-      return `<div class="pg glass"><div class="top"><h3>Round ${m.round}: ${sc?sc.name:"?"}</h3><span class="st ${cls}">${lab}</span></div>
+      return `<div class="pg glass"><div class="top"><h3>Round ${m.round}: ${sc?sc.name:v.league.perGame?'<span class="undrawn">scenario not drawn</span>':"?"}</h3><span class="st ${cls}">${lab}</span></div>
         <div class="res"><span class="c1">${esc(pName(v,m.p1))}${pFac(v,m.p1)?`<small>${esc(pFac(v,m.p1))}</small>`:""}</span><b class="num">${m.t?`<span class="c1">${m.t[0]}</span> – <span class="c2">${m.t[1]}</span>`:'<span style="color:var(--mute)">v</span>'}</b><span class="c2">${esc(pName(v,m.p2))}${pFac(v,m.p2)?`<small>${esc(pFac(v,m.p2))}</small>`:""}</span></div>
         ${m.status==="disputed"?`<p class="lnote bad">Disputed: ${esc(m.note||"")}</p>`:""}
         ${theirs?`<p class="lnote">${esc(opp)} sent this result. Check the score, then confirm it or say what's wrong.</p>`:""}
@@ -2013,6 +2018,8 @@ function renderLeague(){
         <div class="acts">${bs.join("")}</div></div>`}).join("")||'<p class="empty glass">You have no matches in this league.</p>'}
   // organiser links
   if(admin){$("lgadm").hidden=false;$("lgdel").hidden=false;
+    $("lgsmode").querySelectorAll("button").forEach(b=>{const on=!!+b.dataset.pg===!!v.league.perGame;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+    $("lgsmodeh").textContent=v.league.perGame?"Each game's scenario is drawn at random from the league's scenarios when a player taps Draw scenario. You can redraw or set a game's scenario under Fixtures, until a result is in.":"Everyone plays the round's scenario. You can change a round's scenario under Fixtures, until a result is in.";
     $("lglinks").innerHTML=`<p class="hint" style="margin:0 0 6px">Each link signs that player in, so send it only to them. If you're playing too, open your own link on this device.</p>`
       +v.players.map(p=>`<div class="plk"><span><b>${esc(p.name)}</b>${p.faction?` <small>${esc(p.faction)}</small>`:""}</span><button class="sbtn" data-lk="${p.id}" data-how="copy">Copy link</button><button class="sbtn" data-lk="${p.id}" data-how="share">Share</button></div>`).join("")
       +`<div class="acts" style="margin-top:12px"><button class="btn" data-lk="all">Copy all links</button><button class="btn" data-lk="admin">Copy organiser link</button></div><p class="hint">Keep the organiser link to yourself: it can change results and delete the league.</p>`}
@@ -2021,13 +2028,15 @@ function renderLeague(){
   $("lgt").innerHTML=`<thead><tr><th>#</th><th>Player</th><th>P</th><th>W</th><th>D</th><th>L</th><th>VP</th><th>+/−</th><th>Pts</th></tr></thead><tbody>${st.map((r,i)=>`<tr class="${r.p.id===v.me?"me":""}"><td>${i+1}</td><td>${esc(r.p.name)}</td><td>${r.P}</td><td>${r.W}</td><td>${r.D}</td><td>${r.L}</td><td>${r.F}</td><td>${r.F-r.A>0?"+":""}${r.F-r.A}</td><td><b>${r.Pts}</b></td></tr>`).join("")}</tbody>`;
   // fixtures
   const done=v.matches.filter(m=>m.status==="confirmed").length;$("lgfsub").textContent=`${done} of ${v.matches.length} confirmed · each pair plays ${v.league.legs===2?"twice":"once"}`;
-  $("lgf").innerHTML=v.rounds.map(r=>{const ms=v.matches.filter(m=>m.round===r.n),sc=byId(r.scenario),open=ms.every(m=>m.status==="open");
+  const pg=v.league.perGame;
+  $("lgf").innerHTML=v.rounds.map(r=>{const ms=v.matches.filter(m=>m.round===r.n),sc=byId(r.scenario),open=ms.every(m=>m.status==="open"&&!m.scenario);
     const pool=[...new Set(v.league.scenarios.concat(r.scenario))];
-    const sel=admin&&open?`<select class="inp sm" data-rs="${r.n}" aria-label="Scenario for round ${r.n}">${pool.map(id=>`<option value="${id}"${id===r.scenario?" selected":""}>${esc(byId(id)?byId(id).name:id)}</option>`).join("")}</select>`:`<span style="color:var(--ink2);font-weight:500">${sc?sc.name:"?"}</span>`;
+    const sel=pg?'<span style="color:var(--mute);font-weight:500">Scenario per game</span>':admin&&open?`<select class="inp sm" data-rs="${r.n}" aria-label="Scenario for round ${r.n}">${pool.map(id=>`<option value="${id}"${id===r.scenario?" selected":""}>${esc(byId(id)?byId(id).name:id)}</option>`).join("")}</select>`:`<span style="color:var(--ink2);font-weight:500">${sc?sc.name:"?"}</span>`;
     const bye=v.players.filter(p=>!ms.some(m=>m.p1===p.id||m.p2===p.id));
     return `<div class="glass fxr"><h3><span>Round ${r.n}</span>${sel}</h3>${ms.map(m=>{const[cls,lab]=stLabel(v,m);
-      return `<div class="fxm"><div class="ln"><span class="c1">${esc(pName(v,m.p1))}</span><b>${m.t?`${m.t[0]}–${m.t[1]}`:"v"}</b><span class="c2">${esc(pName(v,m.p2))}</span></div>
-        <div class="fxs"><span class="st ${cls}">${lab}</span>${admin?`<span class="fxa">${m.lists.text?`<button class="sbtn" data-la="lists" data-m="${m.id}">Lists</button>`:""}${m.status==="disputed"?`<button class="sbtn" data-la="why" data-m="${m.id}">Why</button>`:""}<button class="sbtn" data-la="set" data-m="${m.id}">Set score</button>${m.status!=="open"||m.lists.locked.some(Boolean)?`<button class="sbtn" data-la="reset" data-m="${m.id}">Reset</button>`:""}</span>`:m.result&&m.result.r?`<span class="fxa"><button class="sbtn" data-la="card" data-m="${m.id}">Scorecard</button></span>`:""}</div></div>`}).join("")}
+      const ms_=mScen(v,m),own=m.scenario&&(pg||m.scenario!==r.scenario);
+      return `<div class="fxm">${pg||own?`<div class="fxsc">${ms_?esc(byId(ms_)?byId(ms_).name:ms_):'<span class="undrawn">Not drawn yet</span>'}</div>`:""}<div class="ln"><span class="c1">${esc(pName(v,m.p1))}</span><b>${m.t?`${m.t[0]}–${m.t[1]}`:"v"}</b><span class="c2">${esc(pName(v,m.p2))}</span></div>
+        <div class="fxs"><span class="st ${cls}">${lab}</span>${admin?`<span class="fxa">${m.lists.text?`<button class="sbtn" data-la="lists" data-m="${m.id}">Lists</button>`:""}${m.status==="disputed"?`<button class="sbtn" data-la="why" data-m="${m.id}">Why</button>`:""}${m.status==="open"&&(pg||m.scenario)?`<button class="sbtn" data-la="scen" data-m="${m.id}">Scenario</button>`:""}<button class="sbtn" data-la="set" data-m="${m.id}">Set score</button>${m.status!=="open"||m.lists.locked.some(Boolean)?`<button class="sbtn" data-la="reset" data-m="${m.id}">Reset</button>`:""}</span>`:m.result&&m.result.r?`<span class="fxa"><button class="sbtn" data-la="card" data-m="${m.id}">Scorecard</button></span>`:""}</div></div>`}).join("")}
       ${bye.length?`<div class="fxm"><span style="color:var(--mute)">Bye: ${bye.map(p=>esc(p.name)).join(", ")}</span></div>`:""}</div>`}).join("");
 }
 // ---------- League notifications (web push) ----------
@@ -2079,7 +2088,7 @@ async function submitRec(rec){const lg=rec.lg;if(!lg)return;
     keepView(lg.token,v);const m=v.matches.find(x=>x.id===lg.match),opp=m&&v.me?pName(v,m.p1===v.me?m.p2:m.p1):"your opponent";
     toast(`Result sent to ${lg.league}. Waiting for ${opp} to confirm.`);if(!S.scen)render()}
   catch(e){toast(`${e.message} The result is saved on this device. Open the league to send it again.`)}}
-function playMatch(v,m){const sc=byId(rScen(v,m.round));if(!sc){toast("This round's scenario isn't in this version of the app.");return}
+function playMatch(v,m){const id=mScen(v,m);if(!id){toast("Draw this game's scenario first.");return}const sc=byId(id);if(!sc){toast("This game's scenario isn't in this version of the app.");return}
   const names=[pName(v,m.p1),pName(v,m.p2)],facs=[pFac(v,m.p1),pFac(v,m.p2)],cur=S.games[sc.id];
   if(cur&&cur.lg&&cur.lg.match===m.id){continueGame(sc.id);return}
   const go=()=>{const g=blankGame(sc);Object.assign(g,{names,facs,lg:{token:S.lgcur,match:m.id,league:v.league.name,round:m.round}});
@@ -2100,6 +2109,13 @@ $("league").addEventListener("click",async e=>{
   const b=e.target.closest("button[data-la]");if(!b)return;const m=v.matches.find(x=>x.id===b.dataset.m);if(!m)return;
   const a=b.dataset.la,side=m.p1===v.me?0:1,opp=v.me?pName(v,side?m.p1:m.p2):"";
   if(a==="play")playMatch(v,m);
+  if(a==="draw")ask(`Draw the scenario for round ${m.round} against ${opp}? It's drawn at random from the league's scenarios, and only the organiser can change it after.`,async()=>{
+    if(await act({action:"draw",match:m.id})){const x=S.lgc[S.lgcur].matches.find(y=>y.id===m.id),sc=x&&byId(mScen(S.lgc[S.lgcur],x));toast(sc?`Round ${m.round}: ${sc.name}`:"Scenario drawn")}},"Draw scenario");
+  if(a==="scen"){const cur=mScen(v,m),pool=[...new Set(v.league.scenarios.concat(cur?[cur]:[]))];
+    fdlg(`<b>Scenario for this game</b><br><small>${esc(pName(v,m.p1))} v ${esc(pName(v,m.p2))}, round ${m.round}.</small>`,
+      `<select class="inp" id="fdsc">${cur?"":'<option value="">Not drawn yet</option>'}${pool.map(id=>`<option value="${id}"${id===cur?" selected":""}>${esc(byId(id)?byId(id).name:id)}</option>`).join("")}</select>${v.league.perGame?'<div class="acts" style="margin-top:10px"><button class="btn" id="fdrand">Draw at random</button></div>':""}`,"Save",
+      ()=>{const x=$("fdsc").value;if(!x||x===cur)return true;return act({action:"set_match_scenario",match:m.id,scenario:x},"Scenario set")});
+    const r=$("fdrand");if(r)r.addEventListener("click",async()=>{if(await act({action:"draw",match:m.id})){$("fdlg").classList.remove("show");const x=S.lgc[S.lgcur].matches.find(y=>y.id===m.id),sc=x&&byId(mScen(S.lgc[S.lgcur],x));toast(sc?`Drawn: ${sc.name}`:"Scenario drawn")}})}
   if(a==="submit"){const rec=recFor(m.id);if(rec)submitRec(rec)}
   if(a==="edit"){const rec=recFor(m.id);if(rec)reopenRec(rec)}
   if(a==="confirm")ask(`Confirm ${pName(v,m.p1)} ${m.t[0]} – ${m.t[1]} ${pName(v,m.p2)}? Once confirmed, only the organiser can change it.`,()=>act({action:"confirm",match:m.id},"Result confirmed"),"Confirm");
@@ -2120,6 +2136,9 @@ $("league").addEventListener("click",async e=>{
 });
 $("league").addEventListener("change",e=>{const s=e.target.closest("select[data-rs]");if(s)act({action:"set_scenario",round:+s.dataset.rs,scenario:s.value},"Scenario changed")});
 $("lgref").addEventListener("click",()=>refreshLeague(S.lgcur));
+$("lgsmode").addEventListener("click",e=>{const b=e.target.closest("button[data-pg]"),v=S.lgc[S.lgcur];if(!b||!v)return;const on=!!+b.dataset.pg;if(on===!!v.league.perGame)return;
+  if(on)ask("Draw a scenario for each game instead? Games with a result keep their round's scenario. Every other game gets its own, drawn at random when a player taps Draw scenario, so players with a game under way on the old scenario will need to draw.",()=>act({action:"set_mode",perGame:true},"Scenarios are now drawn per game"),"Draw per game");
+  else ask("Go back to one scenario per round? Games that already have a drawn scenario keep it; the rest use their round's scenario.",()=>act({action:"set_mode",perGame:false},"Scenarios are now set per round"),"Per round")});
 $("lgrm").addEventListener("click",()=>ask("Remove this league from this device? The league itself isn't deleted, and you can open it again from your link.",()=>{if(pushCfg().on[S.lgcur])pushOff(S.lgcur);S.leagues=S.leagues.filter(l=>l.token!==S.lgcur);delete S.lgc[S.lgcur];S.lgcur=null;go("home")},"Remove"));
 $("lgdel").addEventListener("click",()=>ask("Delete this league for everyone? All fixtures, results and lists are removed and the links stop working. This can't be undone.",async()=>{
   try{await api({action:"delete_league",token:S.lgcur});S.leagues=S.leagues.filter(l=>l.token!==S.lgcur);delete S.lgc[S.lgcur];S.lgcur=null;go("home");toast("League deleted")}catch(e){toast(e.message)}},"Delete league"));
@@ -2128,10 +2147,12 @@ $("lgjoin").addEventListener("click",()=>fdlg("<b>Join a league</b><br><small>Pa
   const x=$("fdin").value.trim(),m=x.match(/league=([\w-]{16,64})/)||x.match(/^([\w-]{16,64})$/);if(!m){toast("That doesn't look like a league link.");return false}
   addLeague(m[1]);setTimeout(()=>openLeague(m[1]),0)}));
 // new league form
-const newDraft=()=>({name:"",legs:1,pts:[3,1,0],players:[0,1,2,3].map(()=>({n:"",f:""})),sc:SC.filter(s=>s.src!=="core").map(s=>s.id)});
+const newDraft=()=>({name:"",legs:1,pg:false,pts:[3,1,0],players:[0,1,2,3].map(()=>({n:"",f:""})),sc:SC.filter(s=>s.src!=="core").map(s=>s.id)});
 function renderLNew(){if(!LD)LD=newDraft();show("lnew","New league","Round robin");
   if(document.activeElement!==$("lgname"))$("lgname").value=LD.name;
   $("lglegs").querySelectorAll("button").forEach(b=>{const on=+b.dataset.l===LD.legs;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+  $("lgmode").querySelectorAll("button").forEach(b=>{const on=!!+b.dataset.pg===LD.pg;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+  $("lgmodeh").textContent=LD.pg?"Each game gets its own scenario, drawn at random from these when a player taps Draw scenario. Neither player can redraw it; the organiser can.":"Each round is given one of these at random, and everyone plays it that round. You can change a round's scenario later, until a result is in.";
   document.querySelectorAll("#lnew [data-pt]").forEach(i=>{if(document.activeElement!==i)i.value=LD.pts[+i.dataset.pt]});
   $("known").innerHTML=knownNames().map(n=>`<option value="${esc(n)}">`).join("");$("facs").innerHTML=FACTIONS.map(f=>`<option value="${esc(f)}">`).join("");
   $("lgpl").innerHTML=LD.players.map((p,i)=>`<div class="lgrow"><input class="inp" data-pi="${i}" data-k="n" maxlength="20" autocomplete="off" list="known" placeholder="Player ${i+1}" value="${esc(p.n)}" aria-label="Player ${i+1} name"><input class="inp" data-pi="${i}" data-k="f" maxlength="28" autocomplete="off" list="facs" placeholder="Faction (optional)" value="${esc(p.f)}" aria-label="Player ${i+1} faction"><button class="x" data-rm="${i}" aria-label="Remove player ${i+1}"${LD.players.length<=2?" disabled":""}>×</button></div>`).join("");
@@ -2143,6 +2164,7 @@ function lnSummary(){const n=LD.players.filter(p=>p.n.trim()).length,games=n*(n-
   $("lgprev").textContent=n<2?"Add at least two players.":`${n} players: ${games} games over ${rounds} rounds.${n%2?" Each round one player has a bye.":""} Fixtures are drawn at random when you create the league.`}
 $("lgname").addEventListener("input",e=>{LD.name=e.target.value});
 $("lglegs").addEventListener("click",e=>{const b=e.target.closest("button[data-l]");if(b){LD.legs=+b.dataset.l;renderLNew()}});
+$("lgmode").addEventListener("click",e=>{const b=e.target.closest("button[data-pg]");if(b){LD.pg=!!+b.dataset.pg;renderLNew()}});
 $("lnew").addEventListener("input",e=>{const t=e.target;if(t.dataset.pt!==undefined){LD.pts[+t.dataset.pt]=Math.max(0,Math.min(10,parseInt(t.value,10)||0))}
   if(t.dataset.pi!==undefined){LD.players[+t.dataset.pi][t.dataset.k]=t.value;lnSummary()}});
 $("lgpl").addEventListener("click",e=>{const b=e.target.closest("button[data-rm]");if(b&&LD.players.length>2){LD.players.splice(+b.dataset.rm,1);renderLNew()}});
@@ -2158,7 +2180,7 @@ $("lgmake").addEventListener("click",async()=>{
   const lower=players.map(p=>p.name.toLowerCase());if(new Set(lower).size!==lower.length){toast("Two players have the same name. Give each a different name.");return}
   if(!LD.sc.length){toast("Pick at least one scenario.");return}
   const b=$("lgmake");b.disabled=true;b.textContent="Creating…";
-  try{const v=await api({action:"create",name:LD.name,legs:LD.legs,points:{w:LD.pts[0],d:LD.pts[1],l:LD.pts[2]},scenarios:LD.sc,players,key:$("lgkey").value.trim()||undefined});
+  try{const v=await api({action:"create",name:LD.name,legs:LD.legs,perGame:LD.pg,points:{w:LD.pts[0],d:LD.pts[1],l:LD.pts[2]},scenarios:LD.sc,players,key:$("lgkey").value.trim()||undefined});
     keepView(v.token,v);LD=null;S.lgcur=v.token;S.scen=null;S.view="league";save();render();scrollTo(0,0);toast("League created. Send each player their link.")}
   catch(e){toast(e.message);if(e.status===403)$("lgkeyw").hidden=false}
   finally{b.disabled=false;b.textContent="Create league"}});

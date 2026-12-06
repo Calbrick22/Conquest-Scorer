@@ -45,7 +45,9 @@ CREATE TABLE IF NOT EXISTS cl_push(
   sub jsonb NOT NULL, app_url text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(endpoint, holder));
 CREATE INDEX IF NOT EXISTS cl_push_league ON cl_push(league_id);
 CREATE INDEX IF NOT EXISTS cl_players_league ON cl_players(league_id);
-CREATE INDEX IF NOT EXISTS cl_matches_league ON cl_matches(league_id);`;
+CREATE INDEX IF NOT EXISTS cl_matches_league ON cl_matches(league_id);
+ALTER TABLE cl_leagues ADD COLUMN IF NOT EXISTS per_game boolean NOT NULL DEFAULT false;
+ALTER TABLE cl_matches ADD COLUMN IF NOT EXISTS scenario text;`;
 const ensure = () => ready || (ready = q(SCHEMA).catch(e => { ready = null; throw e; }));
 
 class Fail extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -132,12 +134,12 @@ async function view(tok) {
     const l1 = !!m.list1_at, l2 = !!m.list2_at, both = l1 && l2;
     const out = { id: m.id, round: m.round, p1: m.p1, p2: m.p2, status: m.status, t: m.t1 == null ? null : [m.t1, m.t2],
       submittedBy: m.submitted_by, submittedAt: m.submitted_at, confirmedAt: m.confirmed_at, note: m.note,
-      result: m.status === "open" ? null : m.result, lists: { locked: [l1, l2] } };
+      result: m.status === "open" ? null : m.result, lists: { locked: [l1, l2] }, scenario: m.scenario || null };
     if (side) out.lists.mine = side === 1 ? m.list1 : m.list2;
     if (both && (side || role === "admin")) out.lists.text = [m.list1, m.list2];
     return out;
   });
-  return { role, me, league: { id: league.id, name: league.name, legs: league.legs, scenarios: league.scenarios, points: league.points, created: league.created_at },
+  return { role, me, league: { id: league.id, name: league.name, legs: league.legs, perGame: !!league.per_game, scenarios: league.scenarios, points: league.points, created: league.created_at },
     players: pl.rows.map(p => ({ id: p.id, name: p.name, faction: p.faction, ...(role === "admin" ? { token: p.token } : {}) })),
     rounds: rd.rows, matches, fetched: new Date().toISOString() };
 }
@@ -166,6 +168,27 @@ async function adminMatch(b) {
   return { ...who, m: r.rows[0] };
 }
 
+// The scenario a match is played on: its own (drawn per game, or set by the organiser), else the round's
+// (unless the league draws per game, when it's null until drawn).
+async function matchScenario(league, m) {
+  if (m.scenario) return m.scenario;
+  if (league.per_game) return null;
+  const rd = await q("SELECT scenario FROM cl_rounds WHERE league_id=$1 AND n=$2", [league.id, m.round]);
+  return rd.rows[0] && rd.rows[0].scenario;
+}
+// Draw a scenario for a match from the league's pool, preferring ones neither player has had yet.
+async function drawFor(league, m, avoid) {
+  const pool = league.scenarios.filter(s => SCENARIOS.includes(s));
+  const r = await q(`SELECT COALESCE(m.scenario, CASE WHEN l.per_game AND m.status='open' THEN NULL ELSE r.scenario END) AS sc FROM cl_matches m
+    JOIN cl_leagues l ON l.id=m.league_id JOIN cl_rounds r ON r.league_id=m.league_id AND r.n=m.round
+    WHERE m.league_id=$1 AND m.id<>$2 AND (m.p1 IN ($3,$4) OR m.p2 IN ($3,$4))`, [league.id, m.id, m.p1, m.p2]);
+  const used = {}; r.rows.forEach(x => { if (x.sc) used[x.sc] = (used[x.sc] || 0) + 1; });
+  let cands = pool.length > 1 && avoid ? pool.filter(s => s !== avoid) : pool;
+  const least = Math.min(...cands.map(s => used[s] || 0));
+  cands = cands.filter(s => (used[s] || 0) === least);
+  return cands[crypto.randomInt(cands.length)];
+}
+
 const ACTIONS = {
   async create(b) {
     if (process.env.CREATE_KEY && b.key !== process.env.CREATE_KEY) fail(403, "This league server needs an organiser key to create leagues.");
@@ -184,7 +207,7 @@ const ACTIONS = {
     const rounds = roundRobin(players.map(p => p.id), legs);
     let bag = []; const roundScen = rounds.map(() => { if (!bag.length) bag = shuffle(scen.slice()); return bag.pop(); });
     await tx(async c => {
-      await c.query("INSERT INTO cl_leagues(id,admin_token,name,legs,scenarios,points) VALUES($1,$2,$3,$4,$5,$6)", [id, admin, name, legs, JSON.stringify(scen), JSON.stringify(points)]);
+      await c.query("INSERT INTO cl_leagues(id,admin_token,name,legs,scenarios,points,per_game) VALUES($1,$2,$3,$4,$5,$6,$7)", [id, admin, name, legs, JSON.stringify(scen), JSON.stringify(points), b.perGame === true]);
       for (const p of players) await c.query("INSERT INTO cl_players(id,league_id,token,name,faction,seat) VALUES($1,$2,$3,$4,$5,$6)", [p.id, id, p.token, p.name, p.faction, p.seat]);
       for (let r = 0; r < rounds.length; r++) {
         await c.query("INSERT INTO cl_rounds(league_id,n,scenario) VALUES($1,$2,$3)", [id, r + 1, roundScen[r]]);
@@ -202,8 +225,9 @@ const ACTIONS = {
     if (m.status === "submitted" && m.submitted_by !== me) fail(409, "Your opponent has already submitted a result. Confirm or dispute theirs instead.");
     const t = Array.isArray(b.t) ? b.t : [], res = b.result && typeof b.result === "object" ? b.result : {};
     int(t[0], 0, 999, "Score"); int(t[1], 0, 999, "Score");
-    const rd = await q("SELECT scenario FROM cl_rounds WHERE league_id=$1 AND n=$2", [league.id, m.round]);
-    if (res.scen !== rd.rows[0].scenario) fail(409, "That result is for a different scenario from this round's.");
+    const sc = await matchScenario(league, m);
+    if (!sc) fail(409, "This game's scenario hasn't been drawn yet. Draw it in the league first.");
+    if (res.scen !== sc) fail(409, `That result is for a different scenario. This game is ${NAMES[sc] || sc}.`);
     const result = { scen: res.scen, r: Array.isArray(res.r) ? res.r : null, names: Array.isArray(res.names) ? res.names.slice(0, 2).map(n => str(n, 20, "Name")) : null,
       facs: Array.isArray(res.facs) ? res.facs.slice(0, 2).map(f => str(f, 28, "Faction")) : null, at: typeof res.at === "string" ? res.at.slice(0, 40) : null };
     const json = JSON.stringify(result); if (json.length > MAX_RESULT) fail(413, "That result is too large to submit.");
@@ -269,14 +293,61 @@ const ACTIONS = {
 
   async set_scenario(b) {
     const { league } = await adminMatch({ token: b.token });
+    if (league.per_game) fail(409, "This league draws a scenario for each game. Change a game's scenario instead.");
     const n = int(b.round, 1, 200, "Round");
     if (!SCENARIOS.includes(b.scenario)) fail(400, "Unknown scenario.");
     const used = await q("SELECT 1 FROM cl_matches WHERE league_id=$1 AND round=$2 AND status<>'open' LIMIT 1", [league.id, n]);
     if (used.rows[0]) fail(409, "A result has already been submitted in this round, so its scenario can't change.");
     const r = await q("UPDATE cl_rounds SET scenario=$3 WHERE league_id=$1 AND n=$2", [league.id, n, b.scenario]);
     if (!r.rowCount) fail(404, "That round isn't in this league.");
-    const ps = await q("SELECT p1,p2 FROM cl_matches WHERE league_id=$1 AND round=$2", [league.id, n]);
+    const ps = await q("SELECT p1,p2 FROM cl_matches WHERE league_id=$1 AND round=$2 AND scenario IS NULL", [league.id, n]);
     await notify(league.id, ps.rows.flatMap(x => [x.p1, x.p2]), { title: league.name, body: `Round ${n} is now ${NAMES[b.scenario]}.`, tag: "r" + n });
+    return view(b.token);
+  },
+
+  // Draw this game's scenario at random. Either player can do it once; the organiser can redraw.
+  async draw(b) {
+    const who = await whoIs(b.token), league = who.league;
+    const r = await q("SELECT * FROM cl_matches WHERE id=$1 AND league_id=$2", [b.match, league.id]);
+    const m = r.rows[0]; if (!m) fail(404, "That match isn't in this league.");
+    const admin = who.role === "admin";
+    if (!admin && m.p1 !== who.me && m.p2 !== who.me) fail(403, "That isn't one of your matches.");
+    if (!league.per_game) fail(409, "This league sets the scenario for each round, not each game.");
+    if (m.status !== "open") fail(409, "A result has already been sent for this game, so its scenario can't change.");
+    if (m.scenario && !admin) fail(409, "This game's scenario has already been drawn. Only the organiser can change it.");
+    const sc = await drawFor(league, m, m.scenario);
+    const u = await q(`UPDATE cl_matches SET scenario=$2 WHERE id=$1 AND status='open' ${admin ? "" : "AND scenario IS NULL"}`, [m.id, sc]);
+    if (u.rowCount) {
+      const N = await names(league.id);
+      if (admin) await notify(league.id, [m.p1, m.p2], { title: league.name, body: `The organiser ${m.scenario ? "redrew" : "drew"} the scenario for ${N[m.p1]} v ${N[m.p2]} (round ${m.round}): ${NAMES[sc]}.`, tag: "s" + m.id });
+      else await notify(league.id, [m.p1 === who.me ? m.p2 : m.p1], { title: league.name, body: `${N[who.me]} drew the scenario for your round ${m.round} game: ${NAMES[sc]}.`, tag: "s" + m.id });
+    }
+    return view(b.token);
+  },
+
+  async set_match_scenario(b) {
+    const { m, league } = await adminMatch(b);
+    if (!SCENARIOS.includes(b.scenario)) fail(400, "Unknown scenario.");
+    if (m.status !== "open") fail(409, "A result has already been sent for this game, so its scenario can't change.");
+    await q("UPDATE cl_matches SET scenario=$2 WHERE id=$1", [m.id, b.scenario]);
+    const N = await names(league.id);
+    await notify(league.id, [m.p1, m.p2], { title: league.name, body: `The organiser set the scenario for ${N[m.p1]} v ${N[m.p2]} (round ${m.round}): ${NAMES[b.scenario]}.`, tag: "s" + m.id });
+    return view(b.token);
+  },
+
+  // Switch between one scenario per round and a scenario drawn per game.
+  async set_mode(b) {
+    const { league } = await adminMatch({ token: b.token });
+    const on = b.perGame === true;
+    if (on === !!league.per_game) return view(b.token);
+    await tx(async c => {
+      if (on) // games already played or under way keep their round's scenario; the rest get drawn
+        await c.query(`UPDATE cl_matches m SET scenario=r.scenario FROM cl_rounds r WHERE r.league_id=m.league_id AND r.n=m.round
+          AND m.league_id=$1 AND m.scenario IS NULL AND m.status<>'open'`, [league.id]);
+      await c.query("UPDATE cl_leagues SET per_game=$2 WHERE id=$1", [league.id, on]);
+    });
+    if (on) await notify(league.id, (await q("SELECT id FROM cl_players WHERE league_id=$1", [league.id])).rows.map(p => p.id),
+      { title: league.name, body: "Scenarios are now drawn at random for each game. Draw yours from the league before you play.", tag: "mode" });
     return view(b.token);
   },
 
