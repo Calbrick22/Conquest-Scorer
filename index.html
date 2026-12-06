@@ -548,7 +548,24 @@ button:focus-visible,input:focus-visible,summary:focus-visible,label.btn:focus-v
 .rscs h4{grid-column:1/-1;margin:8px 0 0;font-size:var(--xs);font-weight:600;color:var(--mute)}
 .rscs .chk{min-height:44px;font-weight:500;padding:0 12px;gap:8px;line-height:1.25}.rscs .chk input{width:20px;height:20px}
 .rscs h4 .sbtn{margin-left:8px;min-height:30px;padding:0 10px}
-#lgmw[hidden]+#lgadm{margin-top:0}.undrawn{color:var(--mute);font-weight:500}.fxsc{font-size:var(--xs);color:var(--ink2);margin-bottom:2px}
+#lgmw[hidden]+#lgadm{margin-top:0}.dbar{padding:18px}.dtop{display:grid;grid-template-columns:auto auto 1fr;gap:18px;align-items:end}
+.dtop>div{display:flex;flex-direction:column;gap:2px;min-width:0}.dtop b{font:600 clamp(30px,9vw,44px)/1 var(--f-d)}.dtop small,.dgrid small,.ostats small{font-size:var(--xs);color:var(--mute);font-weight:500}
+.dpos b{color:var(--gold)}.dfm{align-items:flex-end}
+.dgrid,.ostats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.dgrid>div,.ostats>div{background:var(--g-sunk);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.dgrid b,.ostats b{font:600 var(--m) var(--f-d);white-space:nowrap}.dgrid b small{font-size:var(--xs);color:var(--mute)}
+.form{display:inline-flex;gap:4px}.form i{font:700 11px/22px var(--f-t);font-style:normal;width:22px;text-align:center;border-radius:6px;background:var(--g-hi)}
+.form .fW,.fW{color:#4fe3b0}.form i.fW{background:rgba(79,227,176,.16)}.form .fL,.fL{color:var(--p1)}.form i.fL{background:rgba(var(--p1g),.18)}.form i.fD{color:var(--ink2)}
+.form.none{font-size:var(--xs);color:var(--mute)}
+.dnext{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:12px 14px;border:0;border-radius:14px;background:rgba(var(--goldg),.12);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.dnext span{font-size:var(--xs);color:var(--gold);font-weight:600;white-space:nowrap}.dnext b{flex:1;font-size:var(--s);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dnext i{font-style:normal;color:var(--mute)}
+#lgrsel{width:100%}
+.rnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.rnav>span:not(.rarr){font-size:var(--s);color:var(--mute)}.rnav .sbtn{margin:0}.rarr{display:flex;gap:6px}.rarr .sbtn{min-width:40px;font-size:var(--m)}
+.orow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;font-size:var(--s)}.orow>span:first-child{color:var(--mute);font-size:var(--xs);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.orow.col{flex-direction:column;align-items:stretch;gap:6px}.h2r{display:flex;justify-content:space-between;gap:10px;font-size:var(--s)}.h2r span{color:var(--ink2)}
+#lgm .acts .btn{flex:1 1 128px}
+.fxm.mine{background:rgba(255,255,255,.05);border-radius:12px;padding-left:8px;padding-right:8px}
+.undrawn{color:var(--mute);font-weight:500}.fxsc{font-size:var(--xs);color:var(--ink2);margin-bottom:2px}
 .npane{padding:12px 14px;margin-bottom:14px}.nrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.nrow>span{flex:1 1 200px;min-width:0}.nrow .btn{flex:0 0 auto;min-height:40px;padding:0 18px}.nrow .sbtn{margin:0}.nrow small{display:block;color:var(--ink2);margin-top:2px;line-height:1.35}
 #league .acts .btn,#syncp .acts .btn{white-space:normal;line-height:1.2;padding:8px 14px}
 .chk.rrec{margin-top:8px;font-weight:500;background:transparent;box-shadow:none;padding:0 4px;min-height:44px}
@@ -947,9 +964,15 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
 <main class="wrap" id="league" hidden>
   <p class="editing" id="lgerr" hidden></p>
   <div class="glass pane npane" id="lgnp" hidden></div>
-  <section id="lgmw">
-    <div class="sh"><h2>Your matches</h2><span id="lgmsub"></span></div>
+  <section id="lgdash" hidden></section>
+  <section class="sec" id="lgpick" hidden>
+    <div class="sh"><h2>Your rounds</h2><span id="lgpsub"></span></div>
+    <select class="inp" id="lgrsel" aria-label="Open a round"></select>
+  </section>
+  <section id="lgmw" hidden>
+    <div class="rnav"><button class="sbtn" id="lgback">‹ League</button><span id="lgmsub"></span><span class="rarr"><button class="sbtn" id="lgprv" aria-label="Previous round">‹</button><button class="sbtn" id="lgnxt" aria-label="Next round">›</button></span></div>
     <div class="list" id="lgm"></div>
+    <div id="lgopp"></div>
   </section>
   <section class="sec" id="lgadm" hidden>
     <div class="sh"><h2>Player links</h2><span>Send each player their own link</span></div>
@@ -957,12 +980,12 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
     <div class="sh" style="margin-top:18px"><h2>Scenarios</h2></div>
     <div class="glass pane"><div class="who" id="lgsmode" role="group" aria-label="Scenario chosen" style="margin:0 0 8px"><button data-pg="0">Per round</button><button data-pg="1">Per game</button></div><p class="hint" id="lgsmodeh" style="margin:0"></p></div>
   </section>
-  <section class="sec">
+  <section class="sec" id="lgtw">
     <div class="sh"><h2>Table</h2><span id="lgtsub"></span></div>
     <div class="glass pane"><div class="scroll"><table class="log lgt" id="lgt"></table></div></div>
   </section>
-  <section class="sec">
-    <div class="sh"><h2>Fixtures</h2><span id="lgfsub"></span></div>
+  <section class="sec" id="lgfw">
+    <div class="sh"><h2 id="lgfh">Fixtures</h2><span id="lgfsub"></span></div>
     <div id="lgf"></div>
   </section>
   <section class="sec">
@@ -1936,7 +1959,7 @@ const apiBase=()=>API_URL?API_URL.replace(/\/$/,"")+"/api/":location.hostname.en
 const leagueAPI=()=>apiBase()&&apiBase()+"league";
 if(!Array.isArray(S.leagues))S.leagues=[];
 if(!S.lgc||typeof S.lgc!=="object")S.lgc={};
-let lgErr=null,lgBusy=false,LD=null,fdOk=null;
+let lgErr=null,lgBusy=false,LD=null,fdOk=null,lgRnd=null;
 async function api(body){const u=leagueAPI();if(!u)throw new Error("The league server isn't set up yet.");
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),15000);let r;
   try{r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:ctl.signal})}
@@ -1954,7 +1977,7 @@ const lgWho=v=>v.role==="admin"?"Organiser":pName(v,v.me);
 function keepView(tok,v){S.lgc[tok]=v;const e=S.leagues.find(l=>l.token===tok),x={token:tok,name:v.league.name,role:v.role,who:lgWho(v)};
   if(e)Object.assign(e,x);else S.leagues.push(x);save()}
 function addLeague(tok){if(!S.leagues.some(l=>l.token===tok))S.leagues.push({token:tok,name:"League",role:"player",who:""});save()}
-function openLeague(tok){S.lgcur=tok;S.scen=null;S.view="league";lgErr=null;save();render();scrollTo(0,0);refreshLeague(tok)}
+function openLeague(tok){lgRnd=null;S.lgcur=tok;S.scen=null;S.view="league";lgErr=null;save();render();scrollTo(0,0);refreshLeague(tok)}
 async function refreshLeague(tok){lgBusy=true;if(curView==="league")render();
   try{keepView(tok,await api({action:"view",token:tok}));lgErr=null}
   catch(e){lgErr=e.message+(S.lgc[tok]?" Showing what was last loaded on this device.":"")}
@@ -1991,32 +2014,13 @@ function renderLeague(){
   const tok=S.lgcur,v=S.lgc[tok],e=S.leagues.find(l=>l.token===tok)||{};
   show("league",v?v.league.name:e.name||"League",lgBusy?"Updating…":v?(v.role==="admin"?"Organiser view":`Playing as ${lgWho(v)}`):"");
   $("lgerr").hidden=!lgErr;$("lgerr").textContent=lgErr||"";
-  ["lgmw","lgadm"].forEach(x=>$(x).hidden=true);$("lgdel").hidden=true;
+  ["lgmw","lgadm","lgdash","lgpick"].forEach(x=>$(x).hidden=true);["lgtw","lgfw"].forEach(x=>$(x).hidden=false);$("lgdel").hidden=true;
   renderPush(tok,v);
   if(!v){$("lgt").innerHTML="";$("lgf").innerHTML=lgBusy?"":'<p class="empty glass">Nothing loaded yet. Tap Refresh to try again.</p>';$("lgtsub").textContent=$("lgfsub").textContent="";return}
   const admin=v.role==="admin",P=v.league.points;
   // my matches
-  if(!admin){$("lgmw").hidden=false;const mine=v.matches.filter(m=>m.p1===v.me||m.p2===v.me);
-    $("lgmsub").textContent=`${mine.filter(m=>m.status==="confirmed").length} of ${mine.length} played`;
-    $("lgm").innerHTML=mine.map(m=>{const sc=byId(mScen(v,m)),side=m.p1===v.me?0:1,opp=pName(v,side?m.p1:m.p2),lk=m.lists.locked,[cls,lab]=stLabel(v,m),rec=recFor(m.id),g=sc&&S.games[sc.id];
-      const B=(a,t,pri)=>`<button class="btn${pri?" pri":""}" data-la="${a}" data-m="${m.id}">${t}</button>`,bs=[];
-      const theirs=m.status==="submitted"&&m.submittedBy!==v.me;
-      if(theirs)bs.push(B("confirm","Confirm",1),B("dispute","Dispute"));
-      else if(!sc&&m.status==="open")bs.push(B("draw","Draw scenario",1),B("pick","Pick scenario"));
-      else if(m.status!=="confirmed"){
-        if(g&&g.lg&&g.lg.match===m.id&&hasPlay(g))bs.push(B("play","Continue game",1));
-        else if(rec&&m.status!=="submitted"){bs.push(B("submit","Send result",1),B("edit","Edit result"))}
-        else if(rec)bs.push(B("edit","Edit result"));
-        else bs.push(B("play","Play",1));
-        if(m.status==="open")bs.push(B("scen","Change scenario"))}
-      if(!lk[side])bs.push(B("lock","Lock army list"));else if(lk[0]&&lk[1])bs.push(B("lists","View lists"));else bs.push(B("mylist","Your list"));
-      if(m.result&&m.result.r)bs.push(B("card","Scorecard"));
-      return `<div class="pg glass"><div class="top"><h3>Round ${m.round}: ${sc?sc.name:v.league.perGame?'<span class="undrawn">scenario not drawn</span>':"?"}</h3><span class="st ${cls}">${lab}</span></div>
-        <div class="res"><span class="c1">${esc(pName(v,m.p1))}${pFac(v,m.p1)?`<small>${esc(pFac(v,m.p1))}</small>`:""}</span><b class="num">${m.t?`<span class="c1">${m.t[0]}</span> – <span class="c2">${m.t[1]}</span>`:'<span style="color:var(--mute)">v</span>'}</b><span class="c2">${esc(pName(v,m.p2))}${pFac(v,m.p2)?`<small>${esc(pFac(v,m.p2))}</small>`:""}</span></div>
-        ${m.status==="disputed"?`<p class="lnote bad">Disputed: ${esc(m.note||"")}</p>`:""}
-        ${theirs?`<p class="lnote">${esc(opp)} sent this result. Check the score, then confirm it or say what's wrong.</p>`:""}
-        <p class="lsub">Army lists: yours ${lk[side]?"locked":"not locked yet"} · ${esc(opp)}'s ${lk[1-side]?"locked":"not locked yet"}</p>
-        <div class="acts">${bs.join("")}</div></div>`}).join("")||'<p class="empty glass">You have no matches in this league.</p>'}
+  if(!admin){const mine=v.matches.filter(m=>m.p1===v.me||m.p2===v.me);
+    renderPlayer(v,mine)}
   // organiser links
   if(admin){$("lgadm").hidden=false;$("lgdel").hidden=false;
     $("lgsmode").querySelectorAll("button").forEach(b=>{const on=!!+b.dataset.pg===!!v.league.perGame;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
@@ -2028,6 +2032,7 @@ function renderLeague(){
   const st=standings(v);$("lgtsub").textContent=`Win ${P.w} · Draw ${P.d} · Loss ${P.l} · ties: head to head`;
   $("lgt").innerHTML=`<thead><tr><th>#</th><th>Player</th><th>P</th><th>W</th><th>D</th><th>L</th><th>VP</th><th>+/−</th><th>Pts</th></tr></thead><tbody>${st.map((r,i)=>`<tr class="${r.p.id===v.me?"me":""}"><td>${i+1}</td><td>${esc(r.p.name)}</td><td>${r.P}</td><td>${r.W}</td><td>${r.D}</td><td>${r.L}</td><td>${r.F}</td><td>${r.F-r.A>0?"+":""}${r.F-r.A}</td><td><b>${r.Pts}</b></td></tr>`).join("")}</tbody>`;
   // fixtures
+  if(!admin)return;$("lgfh").textContent="Fixtures";
   const done=v.matches.filter(m=>m.status==="confirmed").length;$("lgfsub").textContent=`${done} of ${v.matches.length} confirmed · each pair plays ${v.league.legs===2?"twice":"once"}`;
   const pg=v.league.perGame;
   $("lgf").innerHTML=v.rounds.map(r=>{const ms=v.matches.filter(m=>m.round===r.n),sc=byId(r.scenario),open=ms.every(m=>m.status==="open");
@@ -2079,6 +2084,85 @@ $("lgnp").addEventListener("click",e=>{const b=e.target.closest("button[data-pn]
   if(a==="on")pushOn(S.lgcur);else if(a==="off")pushOff(S.lgcur);else{const c=pushCfg();c.no[S.lgcur]=1;savePush(c);render()}});
 if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{const u=e.data&&e.data.open;if(typeof u!=="string")return;
   const m=u.match(/#league=([\w-]{16,64})/);if(m){location.hash="league="+m[1]}});
+// ---------- player's league home: dashboard, round picker, round page ----------
+const ord=n=>{const x=["th","st","nd","rd"],r=n%100;return n+(x[(r-20)%10]||x[r]||x[0])};
+const myCard=(v,m)=>{const sc=byId(mScen(v,m)),side=m.p1===v.me?0:1,opp=pName(v,side?m.p1:m.p2),lk=m.lists.locked,[cls,lab]=stLabel(v,m),rec=recFor(m.id),g=sc&&S.games[sc.id];
+      const B=(a,t,pri)=>`<button class="btn${pri?" pri":""}" data-la="${a}" data-m="${m.id}">${t}</button>`,bs=[];
+      const theirs=m.status==="submitted"&&m.submittedBy!==v.me;
+      if(theirs)bs.push(B("confirm","Confirm",1),B("dispute","Dispute"));
+      else if(!sc&&m.status==="open")bs.push(B("draw","Draw scenario",1),B("pick","Pick scenario"));
+      else if(m.status!=="confirmed"){
+        if(g&&g.lg&&g.lg.match===m.id&&hasPlay(g))bs.push(B("play","Continue game",1));
+        else if(rec&&m.status!=="submitted"){bs.push(B("submit","Send result",1),B("edit","Edit result"))}
+        else if(rec)bs.push(B("edit","Edit result"));
+        else bs.push(B("play","Play",1));
+        if(m.status==="open")bs.push(B("scen","Change scenario"))}
+      if(!lk[side])bs.push(B("lock","Lock army list"));else if(lk[0]&&lk[1])bs.push(B("lists","View lists"));else bs.push(B("mylist","Your list"));
+      if(m.result&&m.result.r)bs.push(B("card","Scorecard"));
+      return `<div class="pg glass"><div class="top"><h3>Round ${m.round}: ${sc?sc.name:v.league.perGame?'<span class="undrawn">scenario not drawn</span>':"?"}</h3><span class="st ${cls}">${lab}</span></div>
+        <div class="res"><span class="c1">${esc(pName(v,m.p1))}${pFac(v,m.p1)?`<small>${esc(pFac(v,m.p1))}</small>`:""}</span><b class="num">${m.t?`<span class="c1">${m.t[0]}</span> – <span class="c2">${m.t[1]}</span>`:'<span style="color:var(--mute)">v</span>'}</b><span class="c2">${esc(pName(v,m.p2))}${pFac(v,m.p2)?`<small>${esc(pFac(v,m.p2))}</small>`:""}</span></div>
+        ${m.status==="disputed"?`<p class="lnote bad">Disputed: ${esc(m.note||"")}</p>`:""}
+        ${theirs?`<p class="lnote">${esc(opp)} sent this result. Check the score, then confirm it or say what's wrong.</p>`:""}
+        <p class="lsub">Army lists: yours ${lk[side]?"locked":"not locked yet"} · ${esc(opp)}'s ${lk[1-side]?"locked":"not locked yet"}</p>
+        <div class="acts">${bs.join("")}</div></div>`};
+function formOf(v,id){return v.matches.filter(m=>m.status==="confirmed"&&m.t&&(m.p1===id||m.p2===id)).sort((a,b)=>a.round-b.round).slice(-5)
+  .map(m=>{const[x,y]=m.p1===id?m.t:[m.t[1],m.t[0]];return x>y?"W":x<y?"L":"D"})}
+const formHTML=f=>f.length?`<span class="form">${f.map(r=>`<i class="f${r}">${r}</i>`).join("")}</span>`:'<span class="form none">No games yet</span>';
+function statOf(v,id){const st=standings(v),i=st.findIndex(r=>r.p.id===id),r=st[i];return{...r,pos:i+1,of:st.length,games:v.matches.filter(m=>m.p1===id||m.p2===id).length}}
+const needsMe=(v,m)=>(m.status==="submitted"&&m.submittedBy!==v.me)||m.status==="disputed";
+const roundsOf=v=>v.rounds.map(r=>({n:r.n,m:v.matches.find(m=>m.round===r.n&&(m.p1===v.me||m.p2===v.me))}));
+function renderPlayer(v,mine){
+  if(lgRnd!==null&&!v.rounds.some(r=>r.n===lgRnd))lgRnd=null;
+  const R=roundsOf(v);
+  if(lgRnd!==null){ // round page
+    ["lgtw","lgfw","lgnp"].forEach(x=>$(x).hidden=true);$("lgmw").hidden=false;
+    const i=R.findIndex(x=>x.n===lgRnd),cur=R[i],m=cur.m;
+    show("league",v.league.name,`Round ${lgRnd} · Playing as ${lgWho(v)}`);
+    $("lgmsub").textContent=`Round ${lgRnd} of ${R.length}`;$("lgprv").disabled=i<=0;$("lgnxt").disabled=i>=R.length-1;
+    if(!m){$("lgm").innerHTML=`<p class="empty glass">You have a bye in round ${lgRnd}. Nothing to play this round.</p>`;$("lgopp").innerHTML="";return}
+    $("lgm").innerHTML=myCard(v,m);
+    const oid=m.p1===v.me?m.p2:m.p1,o=statOf(v,oid),meets=v.matches.filter(x=>x.id!==m.id&&((x.p1===oid&&x.p2===v.me)||(x.p2===oid&&x.p1===v.me)));
+    const h2h=meets.map(x=>{const sc=byId(mScen(v,x)),[a,b]=x.t?(x.p1===v.me?x.t:[x.t[1],x.t[0]]):[null,null];
+      return `<div class="h2r"><span>Round ${x.round}${sc?` · ${esc(sc.name)}`:""}</span><b>${x.status==="confirmed"&&x.t?`<span class="${a>b?"fW":a<b?"fL":"fD"}">${a>b?"Won":a<b?"Lost":"Drew"}</span> ${a}–${b}`:'<span style="color:var(--mute)">'+(x.status==="open"?"Not played":"Awaiting confirmation")+"</span>"}</b></div>`}).join("");
+    $("lgopp").innerHTML=`<section class="sec"><div class="sh"><h2>${esc(o.p.name)}</h2><span>${esc(pFac(v,oid)||"Your opponent")}</span></div>
+      <div class="glass pane"><div class="ostats">
+        <div><b>${o.P?ord(o.pos):"–"}</b><small>Position</small></div><div><b>${o.Pts}</b><small>Points</small></div>
+        <div><b>${o.W}-${o.D}-${o.L}</b><small>W-D-L</small></div><div><b>${o.F-o.A>0?"+":""}${o.F-o.A}</b><small>VP diff</small></div>
+        <div><b>${o.P?(o.F/o.P).toFixed(1):"–"}</b><small>Avg VP scored</small></div><div><b>${o.P?(o.A/o.P).toFixed(1):"–"}</b><small>Avg VP against</small></div></div>
+        <div class="orow"><span>Form</span>${formHTML(formOf(v,oid))}</div>
+        <div class="orow col"><span>Head to head</span>${h2h||'<span style="color:var(--mute)">First meeting in this league</span>'}</div></div></section>`;
+    return}
+  // league home
+  $("lgdash").hidden=false;$("lgpick").hidden=false;
+  const me=statOf(v,v.me),played=mine.filter(m=>m.status==="confirmed").length;
+  const todo=R.filter(x=>x.m&&needsMe(v,x.m)),next=R.find(x=>x.m&&x.m.status==="open");
+  const go=(x,t)=>`<button class="dnext" data-rn="${x.n}"><span>${t}</span><b>Round ${x.n} v ${esc(pName(v,x.m.p1===v.me?x.m.p2:x.m.p1))}</b><i>›</i></button>`;
+  $("lgdash").innerHTML=`<div class="glass dbar"><div class="dtop">
+      <div class="dpos"><b>${me.P?ord(me.pos):"–"}</b><small>${me.P?`of ${me.of}`:"No games yet"}</small></div>
+      <div class="dpts"><b>${me.Pts}</b><small>points</small></div>
+      <div class="dfm">${formHTML(formOf(v,v.me))}<small>Form</small></div></div>
+    <div class="dgrid">
+      <div><b>${played}<small>/${mine.length}</small></b><small>Played</small></div><div><b>${me.W}-${me.D}-${me.L}</b><small>W-D-L</small></div>
+      <div><b>${me.F}</b><small>VP scored</small></div><div><b>${me.A}</b><small>VP against</small></div>
+      <div><b class="${me.F-me.A>0?"fW":me.F-me.A<0?"fL":""}">${me.F-me.A>0?"+":""}${me.F-me.A}</b><small>VP diff</small></div><div><b>${me.P?(me.F/me.P).toFixed(1):"–"}</b><small>Avg VP</small></div></div>
+    ${todo.map(x=>go(x,x.m.status==="disputed"?"Disputed":"Confirm result")).join("")}${next&&!todo.some(x=>x.n===next.n)?go(next,"Next game"):""}</div>`;
+  $("lgpsub").textContent=`${played} of ${mine.length} played${todo.length?` · ${todo.length} need${todo.length===1?"s":""} you`:""}`;
+  $("lgrsel").innerHTML='<option value="">Choose a round…</option>'+R.map(x=>{if(!x.m)return `<option value="${x.n}">Round ${x.n} · Bye</option>`;
+    const sc=byId(mScen(v,x.m)),[,lab]=stLabel(v,x.m),opp=pName(v,x.m.p1===v.me?x.m.p2:x.m.p1),sco=x.m.t?` ${x.m.p1===v.me?x.m.t[0]:x.m.t[1]}–${x.m.p1===v.me?x.m.t[1]:x.m.t[0]}`:"";
+    return `<option value="${x.n}">${needsMe(v,x.m)?"● ":""}Round ${x.n} · v ${esc(opp)} · ${sc?esc(sc.name):"Scenario not chosen"} · ${lab}${sco}</option>`}).join("");
+  $("lgrsel").value="";
+  // played games
+  const done=v.matches.filter(m=>m.status==="confirmed"&&m.t).sort((a,b)=>String(b.confirmedAt||"").localeCompare(String(a.confirmedAt||""))||b.round-a.round);
+  $("lgfh").textContent="Played games";$("lgfsub").textContent=`${done.length} of ${v.matches.length} confirmed`;
+  $("lgf").innerHTML=done.length?`<div class="glass fxr">${done.map(m=>{const sc=byId(mScen(v,m)),mineM=m.p1===v.me||m.p2===v.me;
+    return `<div class="fxm${mineM?" mine":""}"><div class="fxsc">Round ${m.round}${sc?` · ${esc(sc.name)}`:""}</div><div class="ln"><span class="c1">${esc(pName(v,m.p1))}</span><b>${m.t[0]}–${m.t[1]}</b><span class="c2">${esc(pName(v,m.p2))}</span></div>${m.result&&m.result.r?`<div class="fxs"><span></span><span class="fxa"><button class="sbtn" data-la="card" data-m="${m.id}">Scorecard</button></span></div>`:""}</div>`}).join("")}</div>`
+    :'<p class="empty glass">No confirmed results yet.</p>'}
+function openRound(n){lgRnd=n;render();scrollTo(0,0)}
+$("lgrsel").addEventListener("change",e=>{const n=parseInt(e.target.value,10);if(n)openRound(n)});
+$("lgback").addEventListener("click",()=>{lgRnd=null;render();scrollTo(0,0)});
+const stepRound=d=>{const v=S.lgc[S.lgcur];if(!v)return;const R=v.rounds.map(r=>r.n),i=R.indexOf(lgRnd)+d;if(i>=0&&i<R.length)openRound(R[i])};
+$("lgprv").addEventListener("click",()=>stepRound(-1));$("lgnxt").addEventListener("click",()=>stepRound(1));
+$("lgdash").addEventListener("click",e=>{const b=e.target.closest("button[data-rn]");if(b)openRound(+b.dataset.rn)});
 // form dialog
 function fdlg(title,html,yes,ok){$("fdh").innerHTML=title;$("fdb").innerHTML=html;$("fdyes").textContent=yes||"OK";$("fdyes").hidden=!ok;$("fdno").textContent=ok?"Cancel":"Close";fdOk=ok;
   $("fdlg").classList.add("show");setTimeout(()=>{const f=$("fdb").querySelector("textarea,input");if(f)f.focus()},60)}
@@ -2191,7 +2275,7 @@ $("lgmake").addEventListener("click",async()=>{
   finally{b.disabled=false;b.textContent="Create league"}});
 // open a league from a link (#league=TOKEN)
 function fromHash(){const m=location.hash.match(/league=([\w-]{16,64})/);if(!m)return false;
-  history.replaceState(null,"",location.pathname+location.search);addLeague(m[1]);S.lgcur=m[1];S.scen=null;S.view="league";lgErr=null;save();refreshLeague(m[1]);return true}
+  history.replaceState(null,"",location.pathname+location.search);lgRnd=null;addLeague(m[1]);S.lgcur=m[1];S.scen=null;S.view="league";lgErr=null;save();refreshLeague(m[1]);return true}
 addEventListener("hashchange",()=>{if(fromHash())render()});
 if(!fromHash()&&S.view==="league"&&S.lgcur&&!S.scen)refreshLeague(S.lgcur);
 
