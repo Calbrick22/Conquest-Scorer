@@ -305,37 +305,38 @@ const ACTIONS = {
     return view(b.token);
   },
 
-  // Draw this game's scenario at random. Either player can do it once; the organiser can redraw.
+  // Draw this game's scenario at random. Either player (or the organiser) can draw or redraw
+  // until a result is sent; a redraw always gives a different scenario where the list allows.
   async draw(b) {
     const who = await whoIs(b.token), league = who.league;
     const r = await q("SELECT * FROM cl_matches WHERE id=$1 AND league_id=$2", [b.match, league.id]);
     const m = r.rows[0]; if (!m) fail(404, "That match isn't in this league.");
     const admin = who.role === "admin";
     if (!admin && m.p1 !== who.me && m.p2 !== who.me) fail(403, "That isn't one of your matches.");
-    if (!league.per_game) fail(409, "This league sets the scenario for each round, not each game.");
     if (m.status !== "open") fail(409, "A result has already been sent for this game, so its scenario can't change.");
-    if (m.scenario && !admin) fail(409, "This game's scenario has already been chosen. Only the organiser can change it.");
-    const sc = await drawFor(league, m, m.scenario);
-    const u = await q(`UPDATE cl_matches SET scenario=$2 WHERE id=$1 AND status='open' ${admin ? "" : "AND scenario IS NULL"}`, [m.id, sc]);
+    const cur = await matchScenario(league, m), sc = await drawFor(league, m, cur);
+    const u = await q("UPDATE cl_matches SET scenario=$2 WHERE id=$1 AND status='open'", [m.id, sc]);
     if (u.rowCount) {
-      const N = await names(league.id);
-      if (admin) await notify(league.id, [m.p1, m.p2], { title: league.name, body: `The organiser ${m.scenario ? "redrew" : "drew"} the scenario for ${N[m.p1]} v ${N[m.p2]} (round ${m.round}): ${NAMES[sc]}.`, tag: "s" + m.id });
-      else await notify(league.id, [m.p1 === who.me ? m.p2 : m.p1], { title: league.name, body: `${N[who.me]} drew the scenario for your round ${m.round} game: ${NAMES[sc]}.`, tag: "s" + m.id });
+      const N = await names(league.id), verb = cur ? "redrew" : "drew";
+      if (admin) await notify(league.id, [m.p1, m.p2], { title: league.name, body: `The organiser ${verb} the scenario for ${N[m.p1]} v ${N[m.p2]} (round ${m.round}): ${NAMES[sc]}.`, tag: "s" + m.id });
+      else await notify(league.id, [m.p1 === who.me ? m.p2 : m.p1], { title: league.name, body: `${N[who.me]} ${verb} the scenario for your round ${m.round} game: ${NAMES[sc]}${cur ? ` (was ${NAMES[cur]})` : ""}.`, tag: "s" + m.id });
     }
     return view(b.token);
   },
 
-  // A player picks this game's scenario from the league's list (once, like a draw).
+  // A player picks or changes this game's scenario, from the league's list, until a result is sent.
   async pick(b) {
     const { m, me, league } = await myMatch(b);
-    if (!league.per_game) fail(409, "This league sets the scenario for each round, not each game.");
-    if (!league.scenarios.includes(b.scenario)) fail(400, "That scenario isn't one of this league's.");
+    const cur = await matchScenario(league, m);
+    const rd = await q("SELECT scenario FROM cl_rounds WHERE league_id=$1 AND n=$2", [league.id, m.round]);
+    const allowed = new Set([...league.scenarios, rd.rows[0] && rd.rows[0].scenario, cur].filter(Boolean));
+    if (!SCENARIOS.includes(b.scenario) || !allowed.has(b.scenario)) fail(400, "That scenario isn't one of this league's.");
     if (m.status !== "open") fail(409, "A result has already been sent for this game, so its scenario can't change.");
-    if (m.scenario) fail(409, "This game's scenario has already been chosen. Only the organiser can change it.");
-    const u = await q("UPDATE cl_matches SET scenario=$2 WHERE id=$1 AND status='open' AND scenario IS NULL", [m.id, b.scenario]);
+    if (b.scenario === cur) return view(b.token);
+    const u = await q("UPDATE cl_matches SET scenario=$2 WHERE id=$1 AND status='open'", [m.id, b.scenario]);
     if (u.rowCount) {
       const N = await names(league.id);
-      await notify(league.id, [m.p1 === me ? m.p2 : m.p1], { title: league.name, body: `${N[me]} picked the scenario for your round ${m.round} game: ${NAMES[b.scenario]}.`, tag: "s" + m.id });
+      await notify(league.id, [m.p1 === me ? m.p2 : m.p1], { title: league.name, body: cur ? `${N[me]} changed the scenario for your round ${m.round} game to ${NAMES[b.scenario]} (was ${NAMES[cur]}).` : `${N[me]} picked the scenario for your round ${m.round} game: ${NAMES[b.scenario]}.`, tag: "s" + m.id });
     }
     return view(b.token);
   },

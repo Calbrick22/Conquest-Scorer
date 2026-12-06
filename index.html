@@ -2007,7 +2007,8 @@ function renderLeague(){
         if(g&&g.lg&&g.lg.match===m.id&&hasPlay(g))bs.push(B("play","Continue game",1));
         else if(rec&&m.status!=="submitted"){bs.push(B("submit","Send result",1),B("edit","Edit result"))}
         else if(rec)bs.push(B("edit","Edit result"));
-        else bs.push(B("play","Play",1))}
+        else bs.push(B("play","Play",1));
+        if(m.status==="open")bs.push(B("scen","Change scenario"))}
       if(!lk[side])bs.push(B("lock","Lock army list"));else if(lk[0]&&lk[1])bs.push(B("lists","View lists"));else bs.push(B("mylist","Your list"));
       if(m.result&&m.result.r)bs.push(B("card","Scorecard"));
       return `<div class="pg glass"><div class="top"><h3>Round ${m.round}: ${sc?sc.name:v.league.perGame?'<span class="undrawn">scenario not drawn</span>':"?"}</h3><span class="st ${cls}">${lab}</span></div>
@@ -2019,7 +2020,7 @@ function renderLeague(){
   // organiser links
   if(admin){$("lgadm").hidden=false;$("lgdel").hidden=false;
     $("lgsmode").querySelectorAll("button").forEach(b=>{const on=!!+b.dataset.pg===!!v.league.perGame;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
-    $("lgsmodeh").textContent=v.league.perGame?"Before each game a player draws a scenario at random from the league's scenarios, or picks one. You can redraw or set a game's scenario under Fixtures, until a result is in.":"Everyone plays the round's scenario. You can change a round's scenario under Fixtures, until a result is in.";
+    $("lgsmodeh").textContent=v.league.perGame?"Before each game a player draws a scenario at random from the league's scenarios, or picks one. Players can change it until a result is sent, and so can you under Fixtures.":"Each round has a scenario, but players can change their own game's scenario (pick or redraw) until a result is sent. You can change a round's or a game's scenario under Fixtures.";
     $("lglinks").innerHTML=`<p class="hint" style="margin:0 0 6px">Each link signs that player in, so send it only to them. If you're playing too, open your own link on this device.</p>`
       +v.players.map(p=>`<div class="plk"><span><b>${esc(p.name)}</b>${p.faction?` <small>${esc(p.faction)}</small>`:""}</span><button class="sbtn" data-lk="${p.id}" data-how="copy">Copy link</button><button class="sbtn" data-lk="${p.id}" data-how="share">Share</button></div>`).join("")
       +`<div class="acts" style="margin-top:12px"><button class="btn" data-lk="all">Copy all links</button><button class="btn" data-lk="admin">Copy organiser link</button></div><p class="hint">Keep the organiser link to yourself: it can change results and delete the league.</p>`}
@@ -2029,14 +2030,14 @@ function renderLeague(){
   // fixtures
   const done=v.matches.filter(m=>m.status==="confirmed").length;$("lgfsub").textContent=`${done} of ${v.matches.length} confirmed · each pair plays ${v.league.legs===2?"twice":"once"}`;
   const pg=v.league.perGame;
-  $("lgf").innerHTML=v.rounds.map(r=>{const ms=v.matches.filter(m=>m.round===r.n),sc=byId(r.scenario),open=ms.every(m=>m.status==="open"&&!m.scenario);
+  $("lgf").innerHTML=v.rounds.map(r=>{const ms=v.matches.filter(m=>m.round===r.n),sc=byId(r.scenario),open=ms.every(m=>m.status==="open");
     const pool=[...new Set(v.league.scenarios.concat(r.scenario))];
     const sel=pg?'<span style="color:var(--mute);font-weight:500">Scenario per game</span>':admin&&open?`<select class="inp sm" data-rs="${r.n}" aria-label="Scenario for round ${r.n}">${pool.map(id=>`<option value="${id}"${id===r.scenario?" selected":""}>${esc(byId(id)?byId(id).name:id)}</option>`).join("")}</select>`:`<span style="color:var(--ink2);font-weight:500">${sc?sc.name:"?"}</span>`;
     const bye=v.players.filter(p=>!ms.some(m=>m.p1===p.id||m.p2===p.id));
     return `<div class="glass fxr"><h3><span>Round ${r.n}</span>${sel}</h3>${ms.map(m=>{const[cls,lab]=stLabel(v,m);
       const ms_=mScen(v,m),own=m.scenario&&(pg||m.scenario!==r.scenario);
       return `<div class="fxm">${pg||own?`<div class="fxsc">${ms_?esc(byId(ms_)?byId(ms_).name:ms_):'<span class="undrawn">Not drawn yet</span>'}</div>`:""}<div class="ln"><span class="c1">${esc(pName(v,m.p1))}</span><b>${m.t?`${m.t[0]}–${m.t[1]}`:"v"}</b><span class="c2">${esc(pName(v,m.p2))}</span></div>
-        <div class="fxs"><span class="st ${cls}">${lab}</span>${admin?`<span class="fxa">${m.lists.text?`<button class="sbtn" data-la="lists" data-m="${m.id}">Lists</button>`:""}${m.status==="disputed"?`<button class="sbtn" data-la="why" data-m="${m.id}">Why</button>`:""}${m.status==="open"&&(pg||m.scenario)?`<button class="sbtn" data-la="scen" data-m="${m.id}">Scenario</button>`:""}<button class="sbtn" data-la="set" data-m="${m.id}">Set score</button>${m.status!=="open"||m.lists.locked.some(Boolean)?`<button class="sbtn" data-la="reset" data-m="${m.id}">Reset</button>`:""}</span>`:m.result&&m.result.r?`<span class="fxa"><button class="sbtn" data-la="card" data-m="${m.id}">Scorecard</button></span>`:""}</div></div>`}).join("")}
+        <div class="fxs"><span class="st ${cls}">${lab}</span>${admin?`<span class="fxa">${m.lists.text?`<button class="sbtn" data-la="lists" data-m="${m.id}">Lists</button>`:""}${m.status==="disputed"?`<button class="sbtn" data-la="why" data-m="${m.id}">Why</button>`:""}${m.status==="open"?`<button class="sbtn" data-la="scen" data-m="${m.id}">Scenario</button>`:""}<button class="sbtn" data-la="set" data-m="${m.id}">Set score</button>${m.status!=="open"||m.lists.locked.some(Boolean)?`<button class="sbtn" data-la="reset" data-m="${m.id}">Reset</button>`:""}</span>`:m.result&&m.result.r?`<span class="fxa"><button class="sbtn" data-la="card" data-m="${m.id}">Scorecard</button></span>`:""}</div></div>`}).join("")}
       ${bye.length?`<div class="fxm"><span style="color:var(--mute)">Bye: ${bye.map(p=>esc(p.name)).join(", ")}</span></div>`:""}</div>`}).join("");
 }
 // ---------- League notifications (web push) ----------
@@ -2109,16 +2110,17 @@ $("league").addEventListener("click",async e=>{
   const b=e.target.closest("button[data-la]");if(!b)return;const m=v.matches.find(x=>x.id===b.dataset.m);if(!m)return;
   const a=b.dataset.la,side=m.p1===v.me?0:1,opp=v.me?pName(v,side?m.p1:m.p2):"";
   if(a==="play")playMatch(v,m);
-  if(a==="draw")ask(`Draw the scenario for round ${m.round} against ${opp}? It's drawn at random from the league's scenarios, and only the organiser can change it after.`,async()=>{
+  if(a==="draw")ask(`Draw the scenario for round ${m.round} against ${opp}? It's drawn at random from the league's scenarios. Either of you can change it until a result is sent.`,async()=>{
     if(await act({action:"draw",match:m.id})){const x=S.lgc[S.lgcur].matches.find(y=>y.id===m.id),sc=x&&byId(mScen(S.lgc[S.lgcur],x));toast(sc?`Round ${m.round}: ${sc.name}`:"Scenario drawn")}},"Draw scenario");
-  if(a==="pick")fdlg(`<b>Pick the scenario</b><br><small>Round ${m.round} against ${esc(opp)}. Agree it with ${esc(opp)} first: once picked, only the organiser can change it.</small>`,
+  if(a==="pick")fdlg(`<b>Pick the scenario</b><br><small>Round ${m.round} against ${esc(opp)}. Agree it with ${esc(opp)} first. Either of you can change it until a result is sent.</small>`,
     `<select class="inp" id="fdsc"><option value="">Choose a scenario</option>${v.league.scenarios.filter(byId).map(id=>`<option value="${id}">${esc(byId(id).name)}</option>`).join("")}</select>`,"Pick",
     ()=>{const x=$("fdsc").value;if(!x){toast("Choose a scenario first.");return false}return act({action:"pick",match:m.id,scenario:x},`Round ${m.round}: ${byId(x).name}`)});
-  if(a==="scen"){const cur=mScen(v,m),pool=[...new Set(v.league.scenarios.concat(cur?[cur]:[]))];
-    fdlg(`<b>Scenario for this game</b><br><small>${esc(pName(v,m.p1))} v ${esc(pName(v,m.p2))}, round ${m.round}.</small>`,
-      `<select class="inp" id="fdsc">${cur?"":'<option value="">Not drawn yet</option>'}${pool.map(id=>`<option value="${id}"${id===cur?" selected":""}>${esc(byId(id)?byId(id).name:id)}</option>`).join("")}</select>${v.league.perGame?'<div class="acts" style="margin-top:10px"><button class="btn" id="fdrand">Draw at random</button></div>':""}`,"Save",
-      ()=>{const x=$("fdsc").value;if(!x||x===cur)return true;return act({action:"set_match_scenario",match:m.id,scenario:x},"Scenario set")});
-    const r=$("fdrand");if(r)r.addEventListener("click",async()=>{if(await act({action:"draw",match:m.id})){$("fdlg").classList.remove("show");const x=S.lgc[S.lgcur].matches.find(y=>y.id===m.id),sc=x&&byId(mScen(S.lgc[S.lgcur],x));toast(sc?`Drawn: ${sc.name}`:"Scenario drawn")}})}
+  if(a==="scen"){const cur=mScen(v,m),admin=v.role==="admin",pool=[...new Set(v.league.scenarios.concat([rScen(v,m.round),cur].filter(Boolean)))].filter(byId);
+    const sc0=cur&&S.games[cur],busy=!admin&&sc0&&sc0.lg&&sc0.lg.match===m.id&&hasPlay(sc0);
+    fdlg(`<b>Scenario for this game</b><br><small>${esc(pName(v,m.p1))} v ${esc(pName(v,m.p2))}, round ${m.round}.${admin?"":` Agree any change with ${esc(opp)}: they're told when it changes.`}${busy?` Your game in progress on ${esc(byId(cur).name)} is kept on this device but won't count for this match.`:""}</small>`,
+      `<select class="inp" id="fdsc">${cur?"":'<option value="">Not chosen yet</option>'}${pool.map(id=>`<option value="${id}"${id===cur?" selected":""}>${esc(byId(id).name)}</option>`).join("")}</select><div class="acts" style="margin-top:10px"><button class="btn" id="fdrand">Draw at random</button></div>`,"Save",
+      ()=>{const x=$("fdsc").value;if(!x||x===cur)return true;return act(admin?{action:"set_match_scenario",match:m.id,scenario:x}:{action:"pick",match:m.id,scenario:x},`Round ${m.round}: ${byId(x).name}`)});
+    $("fdrand").addEventListener("click",async()=>{const b=$("fdrand");b.disabled=true;try{if(await act({action:"draw",match:m.id})){$("fdlg").classList.remove("show");const x=S.lgc[S.lgcur].matches.find(y=>y.id===m.id),sc=x&&byId(mScen(S.lgc[S.lgcur],x));toast(sc?`Drawn: ${sc.name}`:"Scenario drawn")}}finally{b.disabled=false}})}
   if(a==="submit"){const rec=recFor(m.id);if(rec)submitRec(rec)}
   if(a==="edit"){const rec=recFor(m.id);if(rec)reopenRec(rec)}
   if(a==="confirm")ask(`Confirm ${pName(v,m.p1)} ${m.t[0]} – ${m.t[1]} ${pName(v,m.p2)}? Once confirmed, only the organiser can change it.`,()=>act({action:"confirm",match:m.id},"Result confirmed"),"Confirm");
@@ -2155,7 +2157,7 @@ function renderLNew(){if(!LD)LD=newDraft();show("lnew","New league","Round robin
   if(document.activeElement!==$("lgname"))$("lgname").value=LD.name;
   $("lglegs").querySelectorAll("button").forEach(b=>{const on=+b.dataset.l===LD.legs;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
   $("lgmode").querySelectorAll("button").forEach(b=>{const on=!!+b.dataset.pg===LD.pg;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
-  $("lgmodeh").textContent=LD.pg?"Each game gets its own scenario: a player draws one at random from these, or picks one. Once it's set, only the organiser can change it.":"Each round is given one of these at random, and everyone plays it that round. You can change a round's scenario later, until a result is in.";
+  $("lgmodeh").textContent=LD.pg?"Each game gets its own scenario: a player draws one at random from these, or picks one. Either player can change it until a result is sent.":"Each round is given one of these at random. Players can still change their own game's scenario before they play, and you can change a round's scenario until a result is in.";
   document.querySelectorAll("#lnew [data-pt]").forEach(i=>{if(document.activeElement!==i)i.value=LD.pts[+i.dataset.pt]});
   $("known").innerHTML=knownNames().map(n=>`<option value="${esc(n)}">`).join("");$("facs").innerHTML=FACTIONS.map(f=>`<option value="${esc(f)}">`).join("");
   $("lgpl").innerHTML=LD.players.map((p,i)=>`<div class="lgrow"><input class="inp" data-pi="${i}" data-k="n" maxlength="20" autocomplete="off" list="known" placeholder="Player ${i+1}" value="${esc(p.n)}" aria-label="Player ${i+1} name"><input class="inp" data-pi="${i}" data-k="f" maxlength="28" autocomplete="off" list="facs" placeholder="Faction (optional)" value="${esc(p.f)}" aria-label="Player ${i+1} faction"><button class="x" data-rm="${i}" aria-label="Remove player ${i+1}"${LD.players.length<=2?" disabled":""}>×</button></div>`).join("");
