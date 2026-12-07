@@ -548,10 +548,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible,label.btn:focus-v
 .rscs h4{grid-column:1/-1;margin:8px 0 0;font-size:var(--xs);font-weight:600;color:var(--mute)}
 .rscs .chk{min-height:44px;font-weight:500;padding:0 12px;gap:8px;line-height:1.25}.rscs .chk input{width:20px;height:20px}
 .rscs h4 .sbtn{margin-left:8px;min-height:30px;padding:0 10px}
-#lgmw[hidden]+#lgadm{margin-top:0}.livebar{display:flex;align-items:center;gap:10px;padding:10px 14px;margin:0 0 14px;flex-wrap:wrap}.livebar .lvt{flex:1 1 160px;min-width:0;display:flex;flex-direction:column}.livebar small{font-size:var(--xs);color:var(--ink2)}.livebar .sbtn{margin:0}
-.ldot{width:10px;height:10px;border-radius:50%;background:#4fe3b0;box-shadow:0 0 0 4px rgba(79,227,176,.18);flex:none}.ldot.wait{background:var(--gold);box-shadow:0 0 0 4px rgba(var(--goldg),.18)}.ldot.off{background:var(--p1);box-shadow:0 0 0 4px rgba(var(--p1g),.18)}
-.ldot.ping{animation:lping .9s ease-out}@keyframes lping{0%{box-shadow:0 0 0 0 rgba(79,227,176,.7)}100%{box-shadow:0 0 0 14px rgba(79,227,176,0)}}
-.dbar{padding:18px}.dtop{display:grid;grid-template-columns:auto auto 1fr;gap:18px;align-items:end}
+#lgmw[hidden]+#lgadm{margin-top:0}.dbar{padding:18px}.dtop{display:grid;grid-template-columns:auto auto 1fr;gap:18px;align-items:end}
 .dtop>div{display:flex;flex-direction:column;gap:2px;min-width:0}.dtop b{font:600 clamp(30px,9vw,44px)/1 var(--f-d)}.dtop small,.dgrid small,.ostats small{font-size:var(--xs);color:var(--mute);font-weight:500}
 .dpos b{color:var(--gold)}.dfm{align-items:flex-end}
 .dgrid,.ostats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
@@ -1074,7 +1071,6 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
   <nav class="rounds glass" id="rounds" aria-label="Rounds"></nav>
 
   <div class="capb glass" id="capb" role="status" hidden></div>
-  <div class="glass livebar" id="livebar" hidden><span class="ldot" id="ldot"></span><span class="lvt"><b>Scoring together</b><small id="livest"></small></span><button class="sbtn" id="lvinv">Invite</button><button class="sbtn" id="lvoff">Stop</button></div>
   <div class="dash">
     <div class="col">
       <section class="glass pane">
@@ -1113,7 +1109,6 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
       <details class="glass" id="rules"><summary>Scenario rules</summary><div id="rulesb"></div></details>
       <div class="acts" style="margin-top:0">
         <button class="btn pri" id="fin">Finish &amp; save result</button>
-        <button class="btn" id="lvgo">Score together</button>
         <button class="btn" id="shr">Share result</button>
         <button class="btn" id="pdf">Export PDF</button>
         <button class="btn" id="reset">Clear game</button>
@@ -1428,14 +1423,13 @@ function renderGame(){
   show("game",sc.name,`${nm(0)} v ${nm(1)}`);if(!g.names)g.names=[nm(0),nm(1)];
   const t=totals(sc,g),pl=played(g);
   $("pn0").textContent=nm(0);$("pn1").textContent=nm(1);{const gf=g.facs||["",""];[0,1].forEach(p=>{$("pf"+p).textContent=gf[p]||"";$("pf"+p).hidden=!gf[p]})}
-  $("undo").hidden=liveOf(g)?!liveCanUndo(g):!undo.some(u=>u.id===sc.id);[0,1].forEach(p=>{const el=$("t"+p);if(lastT&&lastT.s===sc.id&&lastT.t[p]!==t[p]){el.classList.add("pop");setTimeout(()=>el.classList.remove("pop"),260)}el.textContent=t[p]});lastT={s:sc.id,t};
+  $("undo").hidden=!undo.some(u=>u.id===sc.id);[0,1].forEach(p=>{const el=$("t"+p);if(lastT&&lastT.s===sc.id&&lastT.t[p]!==t[p]){el.classList.add("pop");setTimeout(()=>el.classList.remove("pop"),260)}el.textContent=t[p]});lastT={s:sc.id,t};
   const sum=t[0]+t[1],sh=sum?t[0]/sum:.5,lead=t[0]===t[1]?-1:t[0]>t[1]?0:1;
   $("l1").style.width=(sh*100)+"%";$("l2").style.width=((1-sh)*100)+"%";
   $("leadt").innerHTML=lead<0?"Scores level":`<b>${esc(nm(lead))}</b> leads by ${Math.abs(t[0]-t[1])} VP`;
   const rec=g.from&&S.history.find(h=>h.id===g.from);$("editing").hidden=!rec;
   if(rec)$("editing").textContent=`Editing a saved result from ${fmtDate(rec.at)}. Finish & save updates it.`;
-  $("lgban").hidden=!g.lg;if(g.lg)$("lgban").textContent=g.live?`League match: ${g.lg.league}, round ${g.lg.round}. You're scoring together: when one of you finishes, the result goes in for both of you.`:`League match: ${g.lg.league}, round ${g.lg.round}. Finish & save sends the result to your opponent to confirm.`;
-  liveBar(g);
+  $("lgban").hidden=!g.lg;if(g.lg)$("lgban").textContent=`League match: ${g.lg.league}, round ${g.lg.round}. Finish & save sends the result to your opponent to confirm.`;
   $("rounds").innerHTML=g.r.map((_,k)=>{let d="";if(pl[k]){const a=score(sc,g,k,0).tot,b=score(sc,g,k,1).tot;d=`<i class="w${a>b?1:b>a?2:0}"></i>`}
     return `<button class="${k===i?"on":""}" data-k="${k}" aria-label="Round ${k+1}">${k+1}${d}</button>`}).join("");
   $("rtitle").textContent=`Round ${i+1}`;$("bdh").textContent=`Victory points, round ${i+1}`;
@@ -1492,23 +1486,22 @@ $("swap").addEventListener("click",()=>{S.names=[S.names[1]||"",S.names[0]||""];
 [0,1].forEach(p=>$("f"+p).addEventListener("input",()=>{S.facs[p]=$("f"+p).value;save()}));
 [0,1].forEach(p=>{const el=$("n"+p);el.value=S.names[p]||"";el.addEventListener("input",()=>{S.names[p]=el.value;save()})});
 $("board").addEventListener("click",e=>{const b=e.target.closest(".z,.mk");if(!b||b.disabled)return;snap();
-  const sc=byId(S.scen),g=G(),i=g.cur,r=g.r[i];let o,v,col,lop;
+  const sc=byId(S.scen),g=G(),i=g.cur,r=g.r[i];let o,v,col;
   if(b.classList.contains("mk")){const j=+b.dataset.m,mk=sc.markers[j];r.m=r.m||[];const opts=mOpts(mk);
-    r.m[j]=opts[(opts.indexOf(r.m[j]||0)+1)%opts.length];v=r.m[j];o=mk;col=v?`var(--p${v})`:"rgba(255,255,255,.7)";lop={t:"m",i,j,v}}
-  else{const j=+b.dataset.j,opts=zOpts(sc,g,i,j);r.z[j]=opts[(Math.max(0,opts.indexOf(r.z[j]))+1)%opts.length];v=r.z[j];o=sc.zones[j];lop={t:"z",i,j,v};
+    r.m[j]=opts[(opts.indexOf(r.m[j]||0)+1)%opts.length];v=r.m[j];o=mk;col=v?`var(--p${v})`:"rgba(255,255,255,.7)"}
+  else{const j=+b.dataset.j,opts=zOpts(sc,g,i,j);r.z[j]=opts[(Math.max(0,opts.indexOf(r.z[j]))+1)%opts.length];v=r.z[j];o=sc.zones[j];
     col=v===1||v===3?"var(--p1)":v===2||v===4?"var(--p2)":"rgba(255,255,255,.7)";if(v>=3)col="var(--fire)"}
   sanitize(sc,g);
   sc.counters.filter(c=>c.zcap).forEach(c=>[0,1].forEach(p=>{const n=score(sc,g,i,p).n;if((r.c[p][c.k]||0)>n)r.c[p][c.k]=n}));
-  if(lop)liveOp(lop);
   const d=b.offsetWidth;save();render();
   if(!matchMedia("(prefers-reduced-motion:reduce)").matches){const rp=document.createElement("span");rp.className="rip";rp.style.cssText=`left:${o.x/sc.w*100}%;top:${o.y/sc.h*100}%;--d:${d}px;--c:${col}`;$("board").appendChild(rp);setTimeout(()=>rp.remove(),750)}
 });
 $("pick").addEventListener("click",e=>{const b=e.target.closest("button[data-j]");if(!b||b.disabled)return;snap();
-  const g=G(),r=g.r[g.cur],p=+b.dataset.p,j=+b.dataset.j;r.pk=r.pk||[-1,-1];r.pk[p]=r.pk[p]===j?-1:j;liveOp({t:"pk",i:g.cur,p,v:r.pk[p]});save();render();refocus(`#pick button[data-p="${p}"][data-j="${j}"]`)});
+  const g=G(),r=g.r[g.cur],p=+b.dataset.p,j=+b.dataset.j;r.pk=r.pk||[-1,-1];r.pk[p]=r.pk[p]===j?-1:j;save();render();refocus(`#pick button[data-p="${p}"][data-j="${j}"]`)});
 $("ctr").addEventListener("click",e=>{const b=e.target.closest("button[data-d]");if(!b)return;snap();
-  const g=G(),o=g.r[g.cur].c[+b.dataset.p];o[b.dataset.k]=Math.max(0,(o[b.dataset.k]||0)+ +b.dataset.d);liveOp({t:"ca",i:g.cur,p:+b.dataset.p,k:b.dataset.k,x:+b.dataset.d});save();render();refocus(`#ctr button[data-p="${b.dataset.p}"][data-k="${b.dataset.k}"][data-d="${b.dataset.d}"]`)});
+  const g=G(),o=g.r[g.cur].c[+b.dataset.p];o[b.dataset.k]=Math.max(0,(o[b.dataset.k]||0)+ +b.dataset.d);save();render();refocus(`#ctr button[data-p="${b.dataset.p}"][data-k="${b.dataset.k}"][data-d="${b.dataset.d}"]`)});
 $("ctr").addEventListener("change",e=>{const c=e.target;if(c.type!=="checkbox")return;snap();
-  const g=G();g.r[g.cur].c[+c.dataset.p][c.dataset.k]=c.checked?1:0;liveOp({t:"cs",i:g.cur,p:+c.dataset.p,k:c.dataset.k,v:c.checked?1:0});save();render()});
+  const g=G();g.r[g.cur].c[+c.dataset.p][c.dataset.k]=c.checked?1:0;save();render()});
 $("rounds").addEventListener("click",e=>{const b=e.target.closest("button");if(b){G().cur=+b.dataset.k;save();render()}});
 $("prev").addEventListener("click",()=>{const g=G();if(g.cur>0){g.cur--;save();render()}});
 $("next").addEventListener("click",()=>{const g=G();if(g.cur<9){g.cur++;save();render()}});
@@ -1647,12 +1640,11 @@ $("fin").addEventListener("click",()=>{
   const sc=byId(S.scen),g=G();
   if(!hasPlay(g)){toast("Nothing scored yet.");return}
   const t=totals(sc,g),old=g.from&&S.history.find(h=>h.id===g.from);
-  const LV0=liveOf(g);
-  ask(old?`Update the saved ${sc.name} result (${t[0]}–${t[1]})?`:LV0?`Finish the game at ${t[0]}–${t[1]}? It's saved on both phones${g.lg?" and sent to the league":""}.`:`Save this ${sc.name} result (${t[0]}–${t[1]}) and clear the board?`,()=>{
+  ask(old?`Update the saved ${sc.name} result (${t[0]}–${t[1]})?`:`Save this ${sc.name} result (${t[0]}–${t[1]}) and clear the board?`,()=>{
     const rec={id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:old?old.at:new Date().toISOString(),
       scen:sc.id,names:[nm(0),nm(1)],facs:(g.facs||[fac(0),fac(1)]).slice(),t,r:clone(g.r),notes:(g.notes||"").trim(),tags:(g.tags||[]).slice(),lg:g.lg||(old&&old.lg)||undefined};
     if(old){rec.edited=new Date().toISOString();S.history[S.history.indexOf(old)]=rec}else S.history.push(rec);
-    S.games[sc.id]=blankGame(sc);undo=undo.filter(u=>u.id!==sc.id);if(S.active===sc.id)S.active=null;S.scen=null;S.view="home";save();render();scrollTo(0,0);toast(old?"Result updated":"Result saved");if(LV0)liveFinish(LV0,rec);else if(rec.lg)submitRec(rec)},old?"Update":LV0?"Finish":"Save");
+    S.games[sc.id]=blankGame(sc);undo=undo.filter(u=>u.id!==sc.id);if(S.active===sc.id)S.active=null;S.scen=null;S.view="home";save();render();scrollTo(0,0);toast(old?"Result updated":"Result saved");if(rec.lg)submitRec(rec)},old?"Update":"Save");
 });
 function reopenRec(h){const sc=byId(h.scen);
   const op=()=>{S.games[sc.id]={cur:0,r:clone(h.r),from:h.id,names:h.names.slice(),facs:(h.facs||["",""]).slice(),notes:h.notes||"",tags:(h.tags||[]).slice(),lg:h.lg?{...h.lg}:undefined};S.names=h.names.slice();S.facs=(h.facs||["",""]).slice();undo=undo.filter(u=>u.id!==sc.id);[0,1].forEach(p=>$("n"+p).value=S.names[p]);S.scen=sc.id;S.active=sc.id;save();render();scrollTo(0,0)};
@@ -1774,7 +1766,7 @@ $("hist").addEventListener("click",e=>{const tr=e.target.closest("tr[data-k]");i
 // ---------- Undo ----------
 let undo=[];
 const snap=()=>{undo.push({id:S.scen,g:JSON.stringify(G())});if(undo.length>60)undo.shift()};
-$("undo").addEventListener("click",()=>{if(S.scen&&liveOf(G())){liveUndo();return}for(let k=undo.length-1;k>=0;k--){if(undo[k].id===S.scen){const cur=G(),rg=JSON.parse(undo[k].g);rg.notes=cur.notes;rg.tags=cur.tags;S.games[S.scen]=rg;undo.splice(k,1);save();render();toast("Undone");return}}});
+$("undo").addEventListener("click",()=>{for(let k=undo.length-1;k>=0;k--){if(undo[k].id===S.scen){const cur=G(),rg=JSON.parse(undo[k].g);rg.notes=cur.notes;rg.tags=cur.tags;S.games[S.scen]=rg;undo.splice(k,1);save();render();toast("Undone");return}}});
 // ---------- Share ----------
 function shareText(sc,g,names,facs,iso,final){
   const N=[0,1].map(p=>withFac((names[p]||"").trim()||`Player ${p+1}`,((facs||[])[p]||"").trim()));
@@ -2102,11 +2094,10 @@ const myCard=(v,m)=>{const sc=byId(mScen(v,m)),side=m.p1===v.me?0:1,opp=pName(v,
       if(theirs)bs.push(B("confirm","Confirm",1),B("dispute","Dispute"));
       else if(!sc&&m.status==="open")bs.push(B("draw","Draw scenario",1),B("pick","Pick scenario"));
       else if(m.status!=="confirmed"){
-        if(g&&g.lg&&g.lg.match===m.id&&(hasPlay(g)||g.live))bs.push(B("play","Continue game",1));
+        if(g&&g.lg&&g.lg.match===m.id&&hasPlay(g))bs.push(B("play","Continue game",1));
         else if(rec&&m.status!=="submitted"){bs.push(B("submit","Send result",1),B("edit","Edit result"))}
         else if(rec)bs.push(B("edit","Edit result"));
-        else if(m.live)bs.push(B("live","Join live game",1),B("play","Play on my own"));
-        else bs.push(B("play","Play",1),B("live","Score together"));
+        else bs.push(B("play","Play",1));
         if(m.status==="open")bs.push(B("scen","Change scenario"))}
       if(!lk[side])bs.push(B("lock","Lock army list"));else if(lk[0]&&lk[1])bs.push(B("lists","View lists"));else bs.push(B("mylist","Your list"));
       if(m.result&&m.result.r)bs.push(B("card","Scorecard"));
@@ -2146,7 +2137,7 @@ function renderPlayer(v,mine){
   // league home
   $("lgdash").hidden=false;$("lgpick").hidden=false;
   const me=statOf(v,v.me),played=mine.filter(m=>m.status==="confirmed").length;
-  const todo=R.filter(x=>x.m&&(needsMe(v,x.m)||x.m.live)),next=R.find(x=>x.m&&x.m.status==="open");
+  const todo=R.filter(x=>x.m&&needsMe(v,x.m)),next=R.find(x=>x.m&&x.m.status==="open");
   const go=(x,t)=>`<button class="dnext" data-rn="${x.n}"><span>${t}</span><b>Round ${x.n} v ${esc(pName(v,x.m.p1===v.me?x.m.p2:x.m.p1))}</b><i>›</i></button>`;
   $("lgdash").innerHTML=`<div class="glass dbar"><div class="dtop">
       <div class="dpos"><b>${me.P?ord(me.pos):"–"}</b><small>${me.P?`of ${me.of}`:"No games yet"}</small></div>
@@ -2156,11 +2147,11 @@ function renderPlayer(v,mine){
       <div><b>${played}<small>/${mine.length}</small></b><small>Played</small></div><div><b>${me.W}-${me.D}-${me.L}</b><small>W-D-L</small></div>
       <div><b>${me.F}</b><small>VP scored</small></div><div><b>${me.A}</b><small>VP against</small></div>
       <div><b class="${me.F-me.A>0?"fW":me.F-me.A<0?"fL":""}">${me.F-me.A>0?"+":""}${me.F-me.A}</b><small>VP diff</small></div><div><b>${me.P?(me.F/me.P).toFixed(1):"–"}</b><small>Avg VP</small></div></div>
-    ${todo.map(x=>go(x,x.m.live?"Live game":x.m.status==="disputed"?"Disputed":"Confirm result")).join("")}${next&&!todo.some(x=>x.n===next.n)?go(next,"Next game"):""}</div>`;
+    ${todo.map(x=>go(x,x.m.status==="disputed"?"Disputed":"Confirm result")).join("")}${next&&!todo.some(x=>x.n===next.n)?go(next,"Next game"):""}</div>`;
   $("lgpsub").textContent=`${played} of ${mine.length} played${todo.length?` · ${todo.length} need${todo.length===1?"s":""} you`:""}`;
   $("lgrsel").innerHTML='<option value="">Choose a round…</option>'+R.map(x=>{if(!x.m)return `<option value="${x.n}">Round ${x.n} · Bye</option>`;
     const sc=byId(mScen(v,x.m)),[,lab]=stLabel(v,x.m),opp=pName(v,x.m.p1===v.me?x.m.p2:x.m.p1),sco=x.m.t?` ${x.m.p1===v.me?x.m.t[0]:x.m.t[1]}–${x.m.p1===v.me?x.m.t[1]:x.m.t[0]}`:"";
-    return `<option value="${x.n}">${needsMe(v,x.m)||x.m.live?"● ":""}Round ${x.n} · v ${esc(opp)} · ${sc?esc(sc.name):"Scenario not chosen"} · ${x.m.live?"Live game on":lab}${sco}</option>`}).join("");
+    return `<option value="${x.n}">${needsMe(v,x.m)?"● ":""}Round ${x.n} · v ${esc(opp)} · ${sc?esc(sc.name):"Scenario not chosen"} · ${lab}${sco}</option>`}).join("");
   $("lgrsel").value="";
   // played games
   const done=v.matches.filter(m=>m.status==="confirmed"&&m.t).sort((a,b)=>String(b.confirmedAt||"").localeCompare(String(a.confirmedAt||""))||b.round-a.round);
@@ -2205,7 +2196,6 @@ $("league").addEventListener("click",async e=>{
   const b=e.target.closest("button[data-la]");if(!b)return;const m=v.matches.find(x=>x.id===b.dataset.m);if(!m)return;
   const a=b.dataset.la,side=m.p1===v.me?0:1,opp=v.me?pName(v,side?m.p1:m.p2):"";
   if(a==="play")playMatch(v,m);
-  if(a==="live")liveLeague(v,m);
   if(a==="draw")ask(`Draw the scenario for round ${m.round} against ${opp}? It's drawn at random from the league's scenarios. Either of you can change it until a result is sent.`,async()=>{
     if(await act({action:"draw",match:m.id})){const x=S.lgc[S.lgcur].matches.find(y=>y.id===m.id),sc=x&&byId(mScen(S.lgc[S.lgcur],x));toast(sc?`Round ${m.round}: ${sc.name}`:"Scenario drawn")}},"Draw scenario");
   if(a==="pick")fdlg(`<b>Pick the scenario</b><br><small>Round ${m.round} against ${esc(opp)}. Agree it with ${esc(opp)} first. Either of you can change it until a result is sent.</small>`,
@@ -2290,143 +2280,6 @@ function fromHash(){const m=location.hash.match(/league=([\w-]{16,64})/);if(!m)r
   history.replaceState(history.state,"",location.pathname+location.search);lgRnd=null;addLeague(m[1]);S.lgcur=m[1];S.scen=null;S.view="league";lgErr=null;save();refreshLeague(m[1]);return true}
 addEventListener("hashchange",()=>{if(fromHash())render()});
 if(!fromHash()&&S.view==="league"&&S.lgcur&&!S.scen)refreshLeague(S.lgcur);
-
-// ---------- Score together (live scoring on two phones) ----------
-// Every tap is sent as a small change ("+1 regiment for Ann in round 3", "zone 2 held by Bob").
-// The server numbers the changes in one order and each phone rebuilds the scoreboard from the
-// starting board plus the changes in that order, so both phones always agree, and two "+1"s
-// tapped at the same moment both count. Your own taps show at once; the other phone's arrive
-// within a second or two. Changes made offline wait and send when the connection is back.
-var LIVEK="conquest-live",LV={},DEV="";
-try{LV=JSON.parse(localStorage.getItem(LIVEK))||{}}catch(e){LV={}}
-try{DEV=localStorage.getItem("conquest-dev")||"";if(!/^[\w-]{6,24}$/.test(DEV)){DEV="d"+Math.random().toString(36).slice(2,12)+Date.now().toString(36).slice(-4);localStorage.setItem("conquest-dev",DEV)}}catch(e){DEV="d"+Math.random().toString(36).slice(2,14)}
-var lvBusy=false,lvT=null,lvFail=0,lvRemote=0,lvState="",lvN=0;
-function liveSave(){try{localStorage.setItem(LIVEK,JSON.stringify(LV))}catch(e){}}
-function liveOf(g){return g&&g.live&&LV[g.live.id]||null}
-function liveApply(sc,g,o){const r=g.r[o.i];if(!r)return;
-  if(o.t==="z"){if(!sc.zones[o.j])return;r.z[o.j]=o.v;sanitize(sc,g);
-    sc.counters.filter(c=>c.zcap).forEach(c=>[0,1].forEach(p=>{const n=score(sc,g,o.i,p).n;if((r.c[p][c.k]||0)>n)r.c[p][c.k]=n}))}
-  else if(o.t==="m"){if(!(sc.markers||[])[o.j])return;r.m=r.m||[];r.m[o.j]=o.v}
-  else if(o.t==="pk"){r.pk=r.pk||[-1,-1];r.pk[o.p]=o.v}
-  else if(o.t==="ca"){const c=r.c[o.p];if(c)c[o.k]=Math.max(0,(c[o.k]||0)+o.x)}
-  else if(o.t==="cs"){const c=r.c[o.p];if(c)c[o.k]=o.v}}
-function liveRebuild(id){const g=S.games[id],L=liveOf(g),sc=byId(id);if(!L||!sc)return;
-  const all=L.ops.concat(L.pend),gone=new Set(all.filter(o=>o.t==="u").map(o=>o.u+"|"+o.w));
-  g.r=clone(L.base);all.forEach(o=>{if(o.t!=="u"&&!gone.has(o.c+"|"+o.w))liveApply(sc,g,o)})}
-function liveOp(op){const g=G(),L=liveOf(g);if(!L)return;
-  op.c=DEV.slice(0,8)+"-"+Date.now().toString(36)+(lvN++).toString(36);op.w=DEV;L.pend.push(op);
-  liveRebuild(S.scen);liveSave();clearTimeout(lvT);lvT=setTimeout(liveSync,120)}
-function liveMine(g){const L=liveOf(g);if(!L)return[];const all=L.ops.concat(L.pend),un=new Set(all.filter(o=>o.t==="u"&&o.w===DEV).map(o=>o.u));
-  return all.filter(o=>o.w===DEV&&o.t!=="u"&&!un.has(o.c))}
-function liveCanUndo(g){return liveMine(g).length>0}
-function liveUndo(){const m=liveMine(G());if(!m.length)return;liveOp({t:"u",u:m[m.length-1].c});save();render();toast("Undone on both phones")}
-function liveMerge(id,L,d){let remote=false;
-  (d.ops||[]).forEach(o=>{if(o.n<=L.seq)return;L.ops.push(o);L.seq=o.n;if(o.w!==DEV)remote=true});
-  const have=new Set(L.ops.map(o=>o.c));L.pend=L.pend.filter(o=>!have.has(o.c));
-  if(Number.isInteger(d.devs))L.devs=d.devs;
-  if(remote)lvRemote=Date.now();
-  if(S.games[id]&&liveOf(S.games[id])===L){liveRebuild(id);save()}
-  liveSave();
-  if(d.final){liveFinal(id,L,d.final);return}
-  if(S.scen===id){if(remote)render();else liveBar(S.games[id])}
-  if(remote&&S.scen===id){const dt=$("ldot");dt.classList.remove("ping");void dt.offsetWidth;dt.classList.add("ping")}
-  if(d.more){clearTimeout(lvT);lvT=setTimeout(liveSync,0)}}
-async function liveSync(){lvT=null;const g=S.scen&&S.games[S.scen],L=liveOf(g),id=S.scen;
-  if(!L){return}if(lvBusy){liveNext();return}lvBusy=true;
-  try{const batch=L.pend.slice(0,50);
-    const d=await api(batch.length?{action:"live_push",id:L.id,key:L.key,ops:batch.map(o=>({cid:o.c,op:o})),since:L.seq,dev:DEV}:{action:"live_pull",id:L.id,key:L.key,since:L.seq,dev:DEV});
-    lvFail=0;lvState="";liveMerge(id,L,d)}
-  catch(e){
-    if(e.status===409&&/finished/.test(e.message)){try{const d=await api({action:"live_pull",id:L.id,key:L.key,since:L.seq,dev:DEV});liveMerge(id,L,d)}catch(x){}}
-    else{lvFail++;lvState=e.status===404?"gone":"offline";if(S.scen===id)liveBar(S.games[id])}}
-  finally{lvBusy=false;liveNext()}}
-function liveNext(){clearTimeout(lvT);lvT=null;const g=S.scen&&S.games[S.scen],L=liveOf(g);if(!L||document.hidden||lvState==="gone")return;
-  const ms=lvFail?1500*2**Math.min(lvFail-1,2):L.pend.length?200:Date.now()-lvRemote<60000?1000:1500;
-  lvT=setTimeout(liveSync,ms)}
-addEventListener("visibilitychange",()=>{if(!document.hidden){clearTimeout(lvT);liveSync()}});
-addEventListener("online",()=>{lvFail=0;clearTimeout(lvT);liveSync()});
-function liveBar(g){const L=liveOf(g),bar=$("livebar");$("lvgo").hidden=!!L||!leagueAPI()||!!g.from;bar.hidden=!L;if(!L)return;
-  if(!lvT&&!lvBusy)liveNext();
-  $("lvinv").hidden=!!g.lg;
-  const dot=$("ldot"),st=$("livest");dot.className="ldot"+(dot.classList.contains("ping")?" ping":"");
-  if(lvState==="gone"){dot.classList.add("off");st.textContent="This live game has ended. Tap Stop to keep scoring on your own."}
-  else if(lvState==="offline"){dot.classList.add("off");st.textContent=`No connection.${L.pend.length?` ${L.pend.length} change${L.pend.length>1?"s":""} will send when you're back online.`:" Trying again…"}`}
-  else if((L.devs||0)<2&&!L.ops.some(o=>o.w!==DEV)){dot.classList.add("wait");st.textContent=g.lg?"Waiting for your opponent to tap Join live game in the league.":"Waiting for the other phone to join. Tap Invite to send the link."}
-  else st.textContent=L.pend.length?"Sending…":Date.now()-lvRemote<8000?"Both phones in sync · just updated from the other phone":"Both phones in sync"}
-function liveLink(L){return location.origin+location.pathname+"#live="+L.id+"."+L.key}
-function liveInvite(L){const url=liveLink(L);
-  fdlg("<b>Invite the other player</b><br><small>They open this link on their phone to score this game with you. Anyone with the link can score it, so only send it to them.</small>",
-    `<textarea readonly>${esc(url)}</textarea><div class="acts" style="margin-top:10px"><button class="btn pri" id="lvsh">${navigator.share?"Share link":"Copy link"}</button></div>`,null,null);
-  $("lvsh").addEventListener("click",async()=>{if(navigator.share){try{await navigator.share({title:"Score this Conquest game with me",url})}catch(e){}return}
-    try{await navigator.clipboard.writeText(url);toast("Link copied")}catch(e){toast("Copy the link above")}})}
-// Put a live game on this phone and open it.
-function liveEnter(meta,key,lg,ops){const sc=byId(meta.scen);if(!sc){toast("This game's scenario isn't in this version of the app. Update the app and try again.");return}
-  LV[meta.id]={id:meta.id,key,scen:meta.scen,base:meta.base,ops:[],pend:[],seq:0,devs:meta.devs||1};
-  const g={cur:0,r:clone(meta.base),names:meta.names.slice(),facs:(meta.facs||["",""]).slice(),live:{id:meta.id,key}};if(lg)g.lg=lg;
-  const cur=S.games[sc.id];if(cur&&cur.notes)g.notes=cur.notes;
-  S.games[sc.id]=g;if(ops)liveMerge(sc.id,LV[meta.id],ops);
-  S.names=g.names.slice();S.facs=g.facs.slice();undo=undo.filter(u=>u.id!==sc.id);S.scen=sc.id;S.active=sc.id;liveSave();save();render();scrollTo(0,0);liveSync()}
-// Starting from the game screen: share the game in progress (a friendly, or a league game).
-$("lvgo").addEventListener("click",async()=>{const sc=byId(S.scen),g=G();if(liveOf(g))return;
-  if(g.lg){const v=S.lgc[g.lg.token],m=v&&v.matches.find(x=>x.id===g.lg.match);if(!m){toast("Open the league once to load this match, then try again.");return}S.lgcur=g.lg.token;return liveLeague(v,m)}
-  const b=$("lvgo");b.disabled=true;
-  try{const base=clone(g.r),d=await api({action:"live_create",scen:sc.id,names:[nm(0),nm(1)],facs:[fac(0),fac(1)],base,dev:DEV});
-    LV[d.id]={id:d.id,key:d.key,scen:sc.id,base,ops:[],pend:[],seq:0,devs:1};g.live={id:d.id,key:d.key};liveSave();save();render();liveInvite(LV[d.id])}
-  catch(e){toast(e.message)}finally{b.disabled=false}});
-$("lvinv").addEventListener("click",()=>{const L=liveOf(G());if(L)liveInvite(L)});
-$("lvoff").addEventListener("click",()=>ask("Stop scoring together on this phone? You keep the score so far and carry on here on your own. The other phone isn't changed.",()=>{
-  const g=G(),L=liveOf(g);if(L)delete LV[L.id];delete g.live;liveSave();save();render();toast("Scoring on this phone only")},"Stop"));
-// League: start or join the live game for a match.
-async function liveLeague(v,m){const id=mScen(v,m),sc=id&&byId(id);if(!sc){toast(id?"This game's scenario isn't in this version of the app.":"Choose this game's scenario first.");return}
-  const cur=S.games[sc.id],mineGame=cur&&cur.lg&&cur.lg.match===m.id,tok=S.lgcur;
-  if(mineGame&&liveOf(cur)){continueGame(sc.id);return}
-  const go=async()=>{try{
-      const base=mineGame&&hasPlay(cur)?clone(cur.r):blankGame(sc).r;
-      const d=await api({action:"live_league",token:tok,match:m.id,base});
-      const ops=await api({action:"live_pull",id:d.id,key:d.key,since:0,dev:DEV});
-      const fresh=ops.seq===0&&!m.live;
-      liveEnter(d,d.key,{token:tok,match:m.id,league:v.league.name,round:m.round},ops);
-      toast(fresh?`Live game started. ${pName(v,m.p1===v.me?m.p2:m.p1)} can join from this round in the league.`:"Joined the live game")}
-    catch(e){toast(e.message)}};
-  if(hasPlay(cur)&&!mineGame){const gn=cur.names||S.names;ask(`There's a ${sc.name} game in progress (${gn[0]} v ${gn[1]}). Start this live game instead? The game in progress will be lost.`,go,"Start live game");return}
-  if(mineGame&&hasPlay(cur)&&m.live){ask("Your opponent has already started a live game for this match. Join it? What you've scored on this phone so far is replaced by the shared game.",go,"Join");return}
-  go()}
-// Joining a friendly from a link (#live=ID.KEY).
-async function liveJoinLink(id,key){
-  try{const d=await api({action:"live_pull",id,key,since:0,dev:DEV});const meta=d.meta;
-    if(meta.final){toast(`That game has already been finished (${meta.final.t[0]}–${meta.final.t[1]}).`);return}
-    const sc=byId(meta.scen);if(!sc){toast("This game's scenario isn't in this version of the app. Update the app and try again.");return}
-    const cur=S.games[sc.id],same=cur&&cur.live&&cur.live.id===id;
-    if(same){continueGame(sc.id);return}
-    const go=()=>{liveEnter(meta,key,null,d);toast(`Scoring ${meta.names[0]||"Player 1"} v ${meta.names[1]||"Player 2"} together`)};
-    if(hasPlay(cur)){const gn=cur.names||S.names;ask(`There's a ${sc.name} game in progress on this phone (${gn[0]} v ${gn[1]}). Join the shared game instead? The game in progress here will be lost.`,go,"Join")}else go()}
-  catch(e){toast(e.message)}}
-function liveFromHash(){const m=location.hash.match(/live=([\w-]{8,24})\.([\w-]{16,48})/);if(!m)return false;
-  history.replaceState(history.state,"",location.pathname+location.search);if(!leagueAPI()){toast("Live scoring needs the league server.");return true}liveJoinLink(m[1],m[2]);return true}
-addEventListener("hashchange",liveFromHash);
-// Finishing: send any last taps, then record the final score for both phones (and the league).
-async function liveFinish(L,rec){
-  try{if(L.pend.length)await api({action:"live_push",id:L.id,key:L.key,ops:L.pend.map(o=>({cid:o.c,op:o})),since:L.seq,dev:DEV}).catch(()=>{});
-    const d=await api({action:"live_finish",id:L.id,key:L.key,t:rec.t,result:{r:rec.r,at:rec.at},token:rec.lg&&rec.lg.token,dev:DEV});
-    delete LV[L.id];liveSave();
-    if(d.already&&d.final&&d.final.t.join()!==rec.t.join()){toast(`The other phone finished first, at ${d.final.t[0]}–${d.final.t[1]}.`);return}
-    if(rec.lg&&d.league){keepView(rec.lg.token,d);if(!S.scen)render()}
-    toast(rec.lg?(d.agreed?"Result in: agreed by you both":"Result sent. Your opponent didn't join the live game, so they'll confirm it."):"Result saved on both phones")}
-  catch(e){toast(`${e.message} The result is saved on this phone.${rec.lg?" Open the league to send it.":""}`)}}
-// The other phone finished: save the same result here.
-function liveFinal(id,L,final){const g=S.games[id],sc=byId(id);delete LV[L.id];liveSave();
-  if(!g||!sc||!g.live||g.live.id!==L.id)return;
-  if(final.by===DEV)return;
-  const lost=L.pend.length;
-  const rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:final.at||new Date().toISOString(),scen:id,names:(g.names||[nm(0),nm(1)]).slice(),facs:(g.facs||["",""]).slice(),
-    t:final.t.slice(),r:clone(g.r),notes:(g.notes||"").trim(),tags:(g.tags||[]).slice(),lg:g.lg||undefined};
-  S.history.push(rec);S.games[id]=blankGame(sc);undo=undo.filter(u=>u.id!==id);if(S.active===id)S.active=null;
-  if(S.scen===id){S.scen=null;S.view="home"}save();render();
-  toast(`The other phone finished the game: ${final.t[0]}–${final.t[1]}. Saved to History.${lost?" Your last change didn't arrive in time.":""}`);
-  if(g.lg)refreshLeague(g.lg.token)}
-// Tidy: forget live games no longer on this phone.
-Object.keys(LV).forEach(id=>{if(!Object.values(S.games).some(g=>g&&g.live&&g.live.id===id))delete LV[id]});liveSave();
-liveFromHash();
 
 // ---------- Phone back button: step back through screens ----------
 // Each screen change adds a browser history entry, so the system back button (and

@@ -56,16 +56,6 @@ Each player can turn on notifications per league, per device, from the league sc
 
 This uses standard web push, so it works on Android (Chrome, Firefox, Edge) and desktop browsers. On iPhone it needs iOS 16.4 or later and the app added to the Home Screen. The server creates its own push key pair on first use and keeps it in the `cl_config` table, so there's nothing to set up. Optionally set `VAPID_SUBJECT` (a `mailto:` or https address) in Vercel. Subscriptions live in `cl_push` and are deleted with their league, or when the push service says they've expired.
 
-### Scoring together (live scoring on two phones)
-
-Two phones can score the same game at once. In a league, either player taps **Score together** on the round page and the other taps **Join live game**. For a friendly, tap **Score together** on the game screen and send the invite link (`…#live=ID.KEY`).
-
-- Each tap is sent as a small change (a zone set, a counter +1), not the whole scoreboard. The server numbers the changes in one order (`cl_live_ops`) and every phone rebuilds the board from the starting board plus the changes, so both phones always agree, and two "+1" taps at the same moment both count. Retries carry the same change id, so they never count twice.
-- Your own taps show at once; the other phone's arrive within a second or two (the app checks every 1 to 1.5 seconds while a live game is open). Taps made without a connection wait and send when it's back.
-- Undo only takes back your own last change. Each phone can look at a different round.
-- Finishing on either phone saves the result on both. A league game goes in as an agreed (confirmed) result when both players joined; otherwise it's sent for the opponent to confirm.
-- While a league live game has taps, the match's scenario can't be changed. Resetting the match or setting its score ends the live game.
-
 ## Sync across devices
 `api/sync.js` (same Vercel project and database) keeps a person's results, games
 in progress, names, draw settings and leagues the same on all their devices.
