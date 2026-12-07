@@ -516,7 +516,8 @@ module.exports = async (req, res) => {
   try {
     let b; try { b = await readBody(req); } catch (e) { if (e instanceof Fail) throw e; fail(400, "The request wasn't valid JSON."); }
     const act = b && Object.prototype.hasOwnProperty.call(ACTIONS, b.action) ? ACTIONS[b.action] : null;
-    if (!act) fail(400, "Unknown action.");
+    // Usually an older copy of the app still open on a phone, asking for something the server no longer does.
+    if (!act) fail(400, "The app on this device is out of date. Close it completely and open it again to update, then try again.");
     if (!process.env.DATABASE_URL) fail(500, "The league server has no database set up (DATABASE_URL is missing).");
     await ensure();
     send(res, 200, await act(b));

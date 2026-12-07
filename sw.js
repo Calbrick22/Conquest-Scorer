@@ -2,7 +2,7 @@
    Opens instantly from the cache, and quietly fetches any newer version in the
    background, which is used the next time the app opens.
    Bump VERSION whenever you change the list of files below. */
-const VERSION = "v2";
+const VERSION = "v3";
 const CACHE = "conquest-scorer-" + VERSION;
 const FILES = [
   "./",
@@ -32,6 +32,7 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== location.origin || !url.pathname.startsWith(new URL("./", location).pathname)) return;
+  if (url.searchParams.has("check")) return; // the app checking for a newer version of itself: straight to the network
   e.respondWith(
     caches.open(CACHE).then(async cache => {
       const key = req.mode === "navigate" ? "index.html" : req;

@@ -778,6 +778,7 @@ box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4),0 0 26px rgba(var(--fireg),.8)
 .wst{margin-top:10px;padding:10px 14px;border-radius:var(--rc);font-size:var(--s);display:flex;align-items:center;gap:10px;flex-wrap:wrap}.wst>span{flex:1 1 180px}.wst .sbtn{margin:0}
 .wst.fin{background:rgba(var(--goldg),.12);color:#f9df9f;box-shadow:inset 0 0 0 1px rgba(var(--goldg),.25)}
 #wboard{pointer-events:none}
+#updb{background:rgba(20,22,28,.96);position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 10px);z-index:60;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:var(--rp);width:min(520px,calc(100% - 24px));font-size:var(--s)}.updb>span{flex:1}.updb .btn{flex:0 0 auto;min-height:40px;padding:0 16px}
 .editing{font-size:var(--s);padding:14px 18px;border-radius:var(--rp);background:rgba(var(--goldg),.12);color:#f9df9f;box-shadow:inset 0 0 0 1px rgba(var(--goldg),.25)}
 .crow{padding:16px 0 0}.crow:first-child{padding-top:0}
 .crow p{margin:0 0 10px;font-size:var(--s);font-weight:600}.crow p small{color:var(--mute);font-weight:400;font-size:var(--xs)}
@@ -1160,6 +1161,7 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
   <div class="acts"><button class="btn" id="wclose">Stop watching</button></div>
 </main>
 
+<div class="updb glass" id="updb" role="status" hidden><span>A new version of the app is ready.</span><button class="btn pri" id="updgo">Update now</button></div>
 <nav class="dock" id="dock" aria-label="Main">
   <span class="ind" id="ind" aria-hidden="true"></span>
   <button data-v="home" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 4l8.5 6.5V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
@@ -2484,6 +2486,23 @@ addEventListener("popstate",e=>{
 {const k=navKey();history.replaceState({nav:{v:"home"},i:0},"",navURL());navStack=[{v:"home"}];
   if(!sameNav(k,{v:"home"})){history.pushState({nav:k,i:1},"",navURL());navStack[1]=k}
   navReady=true}
+
+// ---------- Updates ----------
+// The app opens from the phone's cache, and an installed app is often resumed rather than reopened,
+// so it can keep running an old version for days. When it's opened or comes back to the screen,
+// check for a newer copy; if there is one, store it and offer to switch to it.
+var updText=null,updAt=0;
+const appCode=html=>{const m=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].pop();return m?m[1].trim():""};
+async function checkUpdate(){if(updText||Date.now()-updAt<60000||location.protocol!=="https:"&&location.hostname!=="localhost")return;updAt=Date.now();
+  try{const r=await fetch("index.html?check="+Date.now(),{cache:"no-store"});if(!r.ok)return;const html=await r.text();
+    const mine=document.scripts[document.scripts.length-1].textContent.trim(),theirs=appCode(html);
+    if(!theirs||theirs===mine)return;updText=html;
+    if("caches" in window)for(const k of await caches.keys())if(k.startsWith("conquest-scorer-")){const c=await caches.open(k);await c.put("index.html",new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8"}}))}
+    $("updb").hidden=false}catch(e){}}
+$("updgo").addEventListener("click",()=>{save();location.reload()});
+setTimeout(checkUpdate,2000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate()});
+if("serviceWorker" in navigator)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});
 
 // ---------- Install as an app ----------
 let instEvt=null;
