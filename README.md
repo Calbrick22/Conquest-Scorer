@@ -56,6 +56,15 @@ Each player can turn on notifications per league, per device, from the league sc
 
 This uses standard web push, so it works on Android (Chrome, Firefox, Edge) and desktop browsers. On iPhone it needs iOS 16.4 or later and the app added to the Home Screen. The server creates its own push key pair on first use and keeps it in the `cl_config` table, so there's nothing to set up. Optionally set `VAPID_SUBJECT` (a `mailto:` or https address) in Vercel. Subscriptions live in `cl_push` and are deleted with their league, or when the push service says they've expired.
 
+### Live scoreboard
+
+Whoever starts a game keeps score; anyone else can watch it update live on their own phone but can't change it.
+
+- **League games:** the player who taps Play becomes the scorer, and their opponent is notified. The opponent's round page shows **Watch live**; if they tap Play instead, they're offered the scoreboard. A game's scenario can't change while it's being scored live.
+- **Friendly games:** tap **Share live scoreboard** under the game and send the link (`#watch=…`). Anyone with it can watch.
+- The scorer sees a bar with how many are watching, **Invite** and **Stop sharing**. Finishing the game shows the final score to watchers, who can save it to their own History.
+- Sessions are kept in the `cl_watch` table and stop counting as live after 6 hours without an update.
+
 ## Sync across devices
 `api/sync.js` (same Vercel project and database) keeps a person's results, games
 in progress, names, draw settings and leagues the same on all their devices.

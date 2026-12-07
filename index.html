@@ -772,6 +772,12 @@ box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4),0 0 26px rgba(var(--fireg),.8)
 .wake.inst{color:#fff;background:linear-gradient(180deg,var(--accent2),var(--accent));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(226,58,69,.5)}
 .iosh{margin-top:14px;font-size:var(--s);color:var(--ink2)}.iosh b{color:var(--ink)}
 /* events */
+.wbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:10px 14px;border-radius:var(--rc);font-size:var(--s)}.wbar>span{flex:1 1 160px;min-width:0}.wbar .sbtn{margin:0}
+.wdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e5484d;box-shadow:0 0 10px #e5484d;margin-right:8px;vertical-align:1px;animation:wpulse 1.6s ease-in-out infinite}.wdot.off{background:var(--mute);box-shadow:none;animation:none}
+@keyframes wpulse{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.wdot{animation:none}}
+.wst{margin-top:10px;padding:10px 14px;border-radius:var(--rc);font-size:var(--s);display:flex;align-items:center;gap:10px;flex-wrap:wrap}.wst>span{flex:1 1 180px}.wst .sbtn{margin:0}
+.wst.fin{background:rgba(var(--goldg),.12);color:#f9df9f;box-shadow:inset 0 0 0 1px rgba(var(--goldg),.25)}
+#wboard{pointer-events:none}
 .editing{font-size:var(--s);padding:14px 18px;border-radius:var(--rp);background:rgba(var(--goldg),.12);color:#f9df9f;box-shadow:inset 0 0 0 1px rgba(var(--goldg),.25)}
 .crow{padding:16px 0 0}.crow:first-child{padding-top:0}
 .crow p{margin:0 0 10px;font-size:var(--s);font-weight:600}.crow p small{color:var(--mute);font-weight:400;font-size:var(--xs)}
@@ -1069,6 +1075,7 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
   </section>
 
   <nav class="rounds glass" id="rounds" aria-label="Rounds"></nav>
+  <div class="wbar glass" id="wbar" role="status" hidden><span><i class="wdot" id="wbd"></i><b>Live scoreboard</b> · <span id="wbt"></span></span><button class="sbtn" id="winv">Invite</button><button class="sbtn" id="wstop">Stop sharing</button></div>
 
   <div class="capb glass" id="capb" role="status" hidden></div>
   <div class="dash">
@@ -1109,12 +1116,48 @@ main.enter :is(.kpis,.list,.past,.rgrid,.col)>*:nth-child(5){animation-delay:320
       <details class="glass" id="rules"><summary>Scenario rules</summary><div id="rulesb"></div></details>
       <div class="acts" style="margin-top:0">
         <button class="btn pri" id="fin">Finish &amp; save result</button>
+        <button class="btn" id="wgo">Share live scoreboard</button>
         <button class="btn" id="shr">Share result</button>
         <button class="btn" id="pdf">Export PDF</button>
         <button class="btn" id="reset">Clear game</button>
       </div>
     </div>
   </div>
+</main>
+
+<main class="wrap" id="watch" hidden>
+  <section class="hero glass" aria-label="Total score">
+    <div class="score">
+      <div class="pl"><span class="c1" id="wpn0"></span><small class="fac" id="wpf0"></small><b class="c1" id="wt0">0</b></div>
+      <div class="mid"><span class="num" id="wrt">Round 1</span><small id="wrs">of 10</small></div>
+      <div class="pl r"><span class="c2" id="wpn1"></span><small class="fac" id="wpf1"></small><b class="c2" id="wt1">0</b></div>
+    </div>
+    <div class="lead" aria-hidden="true"><i class="l1" id="wl1"></i><i class="l2" id="wl2"></i></div>
+    <div class="leadt"><span id="wleadt"></span><span id="wsub"></span></div>
+  </section>
+  <div class="wst glass" id="wst" role="status"></div>
+  <div id="wbody">
+  <nav class="rounds glass" id="wrounds" aria-label="Rounds"></nav>
+  <div class="dash">
+    <div class="col">
+      <section class="glass pane">
+        <div class="ph"><h2>Battlefield</h2><span id="wbfsub">View only: the scorer updates it</span></div>
+        <div class="board" id="wboard" inert></div>
+      </section>
+    </div>
+    <div class="col">
+      <section class="glass pane">
+        <div class="ph"><h2 id="wbdh">Round breakdown</h2></div>
+        <table class="vt" id="wbdt"></table>
+      </section>
+      <section class="glass pane">
+        <div class="ph"><h2>Round log</h2><span>Tap a row to look at it</span></div>
+        <div class="scroll"><table class="log"><thead id="whh"></thead><tbody id="whist"></tbody><tfoot id="whf"></tfoot></table></div>
+      </section>
+    </div>
+  </div>
+  </div>
+  <div class="acts"><button class="btn" id="wclose">Stop watching</button></div>
 </main>
 
 <nav class="dock" id="dock" aria-label="Main">
@@ -1267,10 +1310,11 @@ if(!S||!S.games)S={names:["Player 1","Player 2"],scen:null,games:{}};
 if(!Array.isArray(S.history))S.history=[];
 if(S.active===undefined)S.active=S.scen||null;
 if(!Array.isArray(S.facs))S.facs=["",""];
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof syncSoon==="function")syncSoon()};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof syncSoon==="function")syncSoon();if(typeof watchSoon==="function")watchSoon()};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const nm=p=>(S.names[p]||"").trim()||`Player ${p+1}`;
+var NMO=null; // names of a game being watched, while its scoreboard is drawn
+const nm=p=>NMO?NMO[p]:(S.names[p]||"").trim()||`Player ${p+1}`;
 const FACTIONS=["The Hundred Kingdoms","The Spires","Dweghom","Nords","The Old Dominion","W'adrhŭn","Yoroni","Sorcerer Kings","City States","Weaver Courts"];
 const fac=p=>(S.facs[p]||"").trim();
 const withFac=(n,f)=>f?`${n} (${f})`:n;
@@ -1377,7 +1421,7 @@ function boardHTML(sc,g,i,mini){
 }
 
 // ---------- Views ----------
-const VIEWS=["home","new","game","history","rulesv","league","lnew"];
+const VIEWS=["home","new","game","history","rulesv","league","lnew","watch"];
 let curView=null;
 const activeId=()=>S.active&&S.games[S.active]&&hasPlay(S.games[S.active])?S.active:(SC.find(sc=>hasPlay(S.games[sc.id]))||{}).id||null;
 function show(v,title,sub){VIEWS.forEach(x=>$(x).hidden=x!==v);
@@ -1411,7 +1455,7 @@ function renderNew(){
   renderRnd();
 }
 function startGame(id){
-  const sc=byId(id),fresh=()=>{S.games[id]=blankGame(sc);S.games[id].names=[nm(0),nm(1)];S.games[id].facs=[fac(0),fac(1)];undo=undo.filter(u=>u.id!==id);S.scen=id;S.active=id;save();render();scrollTo(0,0)};
+  const sc=byId(id),fresh=()=>{dropWatch(S.games[id]);S.games[id]=blankGame(sc);S.games[id].names=[nm(0),nm(1)];S.games[id].facs=[fac(0),fac(1)];undo=undo.filter(u=>u.id!==id);S.scen=id;S.active=id;save();render();scrollTo(0,0)};
   const g=S.games[id];
   if(hasPlay(g)){const {t,last}=progress(sc,g),gn=g.names||S.names;
     ask(`There's already a ${sc.name} game in progress (${gn[0]} v ${gn[1]}, round ${last}, ${t[0]}–${t[1]}). Start a new one? The unsaved game will be lost.`,fresh,"Start new","Continue it",()=>continueGame(id));
@@ -1429,6 +1473,7 @@ function renderGame(){
   $("leadt").innerHTML=lead<0?"Scores level":`<b>${esc(nm(lead))}</b> leads by ${Math.abs(t[0]-t[1])} VP`;
   const rec=g.from&&S.history.find(h=>h.id===g.from);$("editing").hidden=!rec;
   if(rec)$("editing").textContent=`Editing a saved result from ${fmtDate(rec.at)}. Finish & save updates it.`;
+  updWbar();
   $("lgban").hidden=!g.lg;if(g.lg)$("lgban").textContent=`League match: ${g.lg.league}, round ${g.lg.round}. Finish & save sends the result to your opponent to confirm.`;
   $("rounds").innerHTML=g.r.map((_,k)=>{let d="";if(pl[k]){const a=score(sc,g,k,0).tot,b=score(sc,g,k,1).tot;d=`<i class="w${a>b?1:b>a?2:0}"></i>`}
     return `<button class="${k===i?"on":""}" data-k="${k}" aria-label="Round ${k+1}">${k+1}${d}</button>`}).join("");
@@ -1476,7 +1521,7 @@ function renderGame(){
 const refocus=sel=>{const el=document.querySelector(sel);if(el&&!el.disabled)el.focus({preventScroll:true})};
 var navReady=false;
 const render=()=>{render0();if(navReady)navSync()};
-const render0=()=>S.scen?(renderGame(),drawChart()):S.view==="new"?renderNew():S.view==="history"?renderHistory():S.view==="rulesv"?renderRules():S.view==="league"&&S.lgcur?renderLeague():S.view==="lnew"?renderLNew():renderHome();
+const render0=()=>S.scen?(renderGame(),drawChart()):S.view==="new"?renderNew():S.view==="history"?renderHistory():S.view==="rulesv"?renderRules():S.view==="league"&&S.lgcur?renderLeague():S.view==="lnew"?renderLNew():S.view==="watch"&&WS?renderWatch():renderHome();
 
 // ---------- Events ----------
 $("list").addEventListener("click",e=>{const b=e.target.closest(".sc");if(b)startGame(b.dataset.id)});
@@ -1509,7 +1554,7 @@ let onYes=null,onNo=null;
 const ask=(msg,fn,yes="Clear",no="Cancel",nfn=null)=>{$("dmsg").textContent=msg;$("dyes").textContent=yes;$("dno").textContent=no;onYes=fn;onNo=nfn;$("dlg").classList.add("show")};
 $("dno").addEventListener("click",()=>{$("dlg").classList.remove("show");if(onNo)onNo()});
 $("dyes").addEventListener("click",()=>{$("dlg").classList.remove("show");if(onYes)onYes()});
-$("reset").addEventListener("click",()=>ask(`Clear this ${byId(S.scen).name} game and close it?${G().from?" The saved result stays in History.":" Nothing from it will be saved."}`,()=>{const id=S.scen;S.games[id]=blankGame(byId(id));undo=undo.filter(u=>u.id!==id);if(S.active===id)S.active=null;S.scen=null;S.view="home";save();render();scrollTo(0,0);toast("Game cleared")},"Clear game"));
+$("reset").addEventListener("click",()=>ask(`Clear this ${byId(S.scen).name} game and close it?${G().from?" The saved result stays in History.":" Nothing from it will be saved."}`,()=>{const id=S.scen;dropWatch(S.games[id]);S.games[id]=blankGame(byId(id));undo=undo.filter(u=>u.id!==id);if(S.active===id)S.active=null;S.scen=null;S.view="home";save();render();scrollTo(0,0);toast("Game cleared")},"Clear game"));
 const toast=m=>{const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",3500)};
 
 // ---------- PDF export ----------
@@ -1644,10 +1689,11 @@ $("fin").addEventListener("click",()=>{
     const rec={id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:old?old.at:new Date().toISOString(),
       scen:sc.id,names:[nm(0),nm(1)],facs:(g.facs||[fac(0),fac(1)]).slice(),t,r:clone(g.r),notes:(g.notes||"").trim(),tags:(g.tags||[]).slice(),lg:g.lg||(old&&old.lg)||undefined};
     if(old){rec.edited=new Date().toISOString();S.history[S.history.indexOf(old)]=rec}else S.history.push(rec);
-    S.games[sc.id]=blankGame(sc);undo=undo.filter(u=>u.id!==sc.id);if(S.active===sc.id)S.active=null;S.scen=null;S.view="home";save();render();scrollTo(0,0);toast(old?"Result updated":"Result saved");if(rec.lg)submitRec(rec)},old?"Update":"Save");
+    const w=g.watch;S.games[sc.id]=blankGame(sc);undo=undo.filter(u=>u.id!==sc.id);if(S.active===sc.id)S.active=null;S.scen=null;S.view="home";save();render();scrollTo(0,0);toast(old?"Result updated":"Result saved");
+    if(w)watchEnd(w,t,{r:rec.r,cur:g.cur});if(rec.lg)submitRec(rec)},old?"Update":"Save");
 });
 function reopenRec(h){const sc=byId(h.scen);
-  const op=()=>{S.games[sc.id]={cur:0,r:clone(h.r),from:h.id,names:h.names.slice(),facs:(h.facs||["",""]).slice(),notes:h.notes||"",tags:(h.tags||[]).slice(),lg:h.lg?{...h.lg}:undefined};S.names=h.names.slice();S.facs=(h.facs||["",""]).slice();undo=undo.filter(u=>u.id!==sc.id);[0,1].forEach(p=>$("n"+p).value=S.names[p]);S.scen=sc.id;S.active=sc.id;save();render();scrollTo(0,0)};
+  const op=()=>{if(S.games[sc.id]&&S.games[sc.id].from!==h.id)dropWatch(S.games[sc.id]);S.games[sc.id]={cur:0,r:clone(h.r),from:h.id,names:h.names.slice(),facs:(h.facs||["",""]).slice(),notes:h.notes||"",tags:(h.tags||[]).slice(),lg:h.lg?{...h.lg}:undefined};S.names=h.names.slice();S.facs=(h.facs||["",""]).slice();undo=undo.filter(u=>u.id!==sc.id);[0,1].forEach(p=>$("n"+p).value=S.names[p]);S.scen=sc.id;S.active=sc.id;save();render();scrollTo(0,0)};
   const cur=S.games[sc.id];
   if(hasPlay(cur)&&cur.from!==h.id)ask(`Reopening replaces the ${sc.name} game in progress. Continue?`,op,"Reopen");else op();
 }
@@ -2091,17 +2137,18 @@ const ord=n=>{const x=["th","st","nd","rd"],r=n%100;return n+(x[(r-20)%10]||x[r]
 const myCard=(v,m)=>{const sc=byId(mScen(v,m)),side=m.p1===v.me?0:1,opp=pName(v,side?m.p1:m.p2),lk=m.lists.locked,[cls,lab]=stLabel(v,m),rec=recFor(m.id),g=sc&&S.games[sc.id];
       const B=(a,t,pri)=>`<button class="btn${pri?" pri":""}" data-la="${a}" data-m="${m.id}">${t}</button>`,bs=[];
       const theirs=m.status==="submitted"&&m.submittedBy!==v.me;
+      const lv=m.live&&m.live!==v.me&&m.status==="open";if(lv)bs.push(B("watch","Watch live",1));
       if(theirs)bs.push(B("confirm","Confirm",1),B("dispute","Dispute"));
       else if(!sc&&m.status==="open")bs.push(B("draw","Draw scenario",1),B("pick","Pick scenario"));
       else if(m.status!=="confirmed"){
         if(g&&g.lg&&g.lg.match===m.id&&hasPlay(g))bs.push(B("play","Continue game",1));
         else if(rec&&m.status!=="submitted"){bs.push(B("submit","Send result",1),B("edit","Edit result"))}
         else if(rec)bs.push(B("edit","Edit result"));
-        else bs.push(B("play","Play",1));
+        else bs.push(B("play","Play",!lv));
         if(m.status==="open")bs.push(B("scen","Change scenario"))}
       if(!lk[side])bs.push(B("lock","Lock army list"));else if(lk[0]&&lk[1])bs.push(B("lists","View lists"));else bs.push(B("mylist","Your list"));
       if(m.result&&m.result.r)bs.push(B("card","Scorecard"));
-      return `<div class="pg glass"><div class="top"><h3>Round ${m.round}: ${sc?sc.name:v.league.perGame?'<span class="undrawn">scenario not drawn</span>':"?"}</h3><span class="st ${cls}">${lab}</span></div>
+      return `<div class="pg glass"><div class="top"><h3>Round ${m.round}: ${sc?sc.name:v.league.perGame?'<span class="undrawn">scenario not drawn</span>':"?"}</h3><span class="st ${cls}">${lab}</span></div>${lv?`<p class="lnote"><i class="wdot"></i>${esc(pName(v,m.live))} is scoring this game live.</p>`:""}
         <div class="res"><span class="c1">${esc(pName(v,m.p1))}${pFac(v,m.p1)?`<small>${esc(pFac(v,m.p1))}</small>`:""}</span><b class="num">${m.t?`<span class="c1">${m.t[0]}</span> – <span class="c2">${m.t[1]}</span>`:'<span style="color:var(--mute)">v</span>'}</b><span class="c2">${esc(pName(v,m.p2))}${pFac(v,m.p2)?`<small>${esc(pFac(v,m.p2))}</small>`:""}</span></div>
         ${m.status==="disputed"?`<p class="lnote bad">Disputed: ${esc(m.note||"")}</p>`:""}
         ${theirs?`<p class="lnote">${esc(opp)} sent this result. Check the score, then confirm it or say what's wrong.</p>`:""}
@@ -2147,11 +2194,11 @@ function renderPlayer(v,mine){
       <div><b>${played}<small>/${mine.length}</small></b><small>Played</small></div><div><b>${me.W}-${me.D}-${me.L}</b><small>W-D-L</small></div>
       <div><b>${me.F}</b><small>VP scored</small></div><div><b>${me.A}</b><small>VP against</small></div>
       <div><b class="${me.F-me.A>0?"fW":me.F-me.A<0?"fL":""}">${me.F-me.A>0?"+":""}${me.F-me.A}</b><small>VP diff</small></div><div><b>${me.P?(me.F/me.P).toFixed(1):"–"}</b><small>Avg VP</small></div></div>
-    ${todo.map(x=>go(x,x.m.status==="disputed"?"Disputed":"Confirm result")).join("")}${next&&!todo.some(x=>x.n===next.n)?go(next,"Next game"):""}</div>`;
+    ${todo.map(x=>go(x,x.m.status==="disputed"?"Disputed":"Confirm result")).join("")}${next&&!todo.some(x=>x.n===next.n)?go(next,next.m.live&&next.m.live!==v.me?"Live now":"Next game"):""}</div>`;
   $("lgpsub").textContent=`${played} of ${mine.length} played${todo.length?` · ${todo.length} need${todo.length===1?"s":""} you`:""}`;
   $("lgrsel").innerHTML='<option value="">Choose a round…</option>'+R.map(x=>{if(!x.m)return `<option value="${x.n}">Round ${x.n} · Bye</option>`;
     const sc=byId(mScen(v,x.m)),[,lab]=stLabel(v,x.m),opp=pName(v,x.m.p1===v.me?x.m.p2:x.m.p1),sco=x.m.t?` ${x.m.p1===v.me?x.m.t[0]:x.m.t[1]}–${x.m.p1===v.me?x.m.t[1]:x.m.t[0]}`:"";
-    return `<option value="${x.n}">${needsMe(v,x.m)?"● ":""}Round ${x.n} · v ${esc(opp)} · ${sc?esc(sc.name):"Scenario not chosen"} · ${lab}${sco}</option>`}).join("");
+    return `<option value="${x.n}">${needsMe(v,x.m)?"● ":""}Round ${x.n} · v ${esc(opp)} · ${sc?esc(sc.name):"Scenario not chosen"} · ${x.m.live&&x.m.status==="open"?"Live now":lab}${sco}</option>`}).join("");
   $("lgrsel").value="";
   // played games
   const done=v.matches.filter(m=>m.status==="confirmed"&&m.t).sort((a,b)=>String(b.confirmedAt||"").localeCompare(String(a.confirmedAt||""))||b.round-a.round);
@@ -2177,10 +2224,15 @@ async function submitRec(rec){const lg=rec.lg;if(!lg)return;
   catch(e){toast(`${e.message} The result is saved on this device. Open the league to send it again.`)}}
 function playMatch(v,m){const id=mScen(v,m);if(!id){toast("Draw this game's scenario first.");return}const sc=byId(id);if(!sc){toast("This game's scenario isn't in this version of the app.");return}
   const names=[pName(v,m.p1),pName(v,m.p2)],facs=[pFac(v,m.p1),pFac(v,m.p2)],cur=S.games[sc.id];
-  if(cur&&cur.lg&&cur.lg.match===m.id){continueGame(sc.id);return}
-  const go=()=>{const g=blankGame(sc);Object.assign(g,{names,facs,lg:{token:S.lgcur,match:m.id,league:v.league.name,round:m.round}});
-    S.games[sc.id]=g;S.names=names.slice();S.facs=facs.slice();undo=undo.filter(u=>u.id!==sc.id);S.scen=sc.id;S.active=sc.id;save();render();scrollTo(0,0)};
-  if(hasPlay(cur)){const gn=cur.names||S.names;ask(`There's a ${sc.name} game in progress (${gn[0]} v ${gn[1]}). Start this league match instead? The game in progress will be lost.`,go,"Start match")}else go()}
+  if(cur&&cur.lg&&cur.lg.match===m.id){continueGame(sc.id);if(!cur.watch)leagueHost(cur,true);return}
+  const tok=S.lgcur,go=()=>{dropWatch(S.games[sc.id]);const g=blankGame(sc);Object.assign(g,{names,facs,lg:{token:tok,match:m.id,league:v.league.name,round:m.round}});
+    S.games[sc.id]=g;S.names=names.slice();S.facs=facs.slice();undo=undo.filter(u=>u.id!==sc.id);S.scen=sc.id;S.active=sc.id;save();render();scrollTo(0,0);leagueHost(g,false)};
+  const start=async()=>{ // someone already scoring this game? Then offer to watch instead.
+    let x=null;if(navigator.onLine!==false)try{x=await Promise.race([api({action:"watch_league",token:tok,match:m.id}),new Promise((_,no)=>setTimeout(()=>no(new Error("slow")),4000))])}catch(e){}
+    if(x&&x.role==="viewer"){ask(`${x.host} is already scoring this game live. Watch their scoreboard instead? Only one of you keeps score.`,()=>openWatch(x.id,x.vkey),"Watch live","Score it myself",go);return}
+    if(x&&x.role==="host"&&x.scen!==sc.id){toast("This game's scenario changed. Refresh the league.");return}
+    go()};
+  if(hasPlay(cur)){const gn=cur.names||S.names;ask(`There's a ${sc.name} game in progress (${gn[0]} v ${gn[1]}). Start this league match instead? The game in progress will be lost.`,start,"Start match")}else start()}
 const listBlock=(v,m)=>[0,1].map(i=>`<h4 class="c${i+1}">${esc(pName(v,i?m.p2:m.p1))}</h4><div class="lst">${esc(m.lists.text[i])}</div>`).join("");
 $("league").addEventListener("click",async e=>{
   const lk=e.target.closest("button[data-lk]");const v=S.lgc[S.lgcur];if(!v)return;
@@ -2196,6 +2248,9 @@ $("league").addEventListener("click",async e=>{
   const b=e.target.closest("button[data-la]");if(!b)return;const m=v.matches.find(x=>x.id===b.dataset.m);if(!m)return;
   const a=b.dataset.la,side=m.p1===v.me?0:1,opp=v.me?pName(v,side?m.p1:m.p2):"";
   if(a==="play")playMatch(v,m);
+  if(a==="watch"){try{const x=await api({action:"watch_league",token:S.lgcur,match:m.id});
+      if(x.role==="viewer")openWatch(x.id,x.vkey);else if(x.role==="host")playMatch(v,m);else{toast("This game isn't being scored live any more.");refreshLeague(S.lgcur)}}
+    catch(err){toast(err.message)}}
   if(a==="draw")ask(`Draw the scenario for round ${m.round} against ${opp}? It's drawn at random from the league's scenarios. Either of you can change it until a result is sent.`,async()=>{
     if(await act({action:"draw",match:m.id})){const x=S.lgc[S.lgcur].matches.find(y=>y.id===m.id),sc=x&&byId(mScen(S.lgc[S.lgcur],x));toast(sc?`Round ${m.round}: ${sc.name}`:"Scenario drawn")}},"Draw scenario");
   if(a==="pick")fdlg(`<b>Pick the scenario</b><br><small>Round ${m.round} against ${esc(opp)}. Agree it with ${esc(opp)} first. Either of you can change it until a result is sent.</small>`,
@@ -2281,11 +2336,122 @@ function fromHash(){const m=location.hash.match(/league=([\w-]{16,64})/);if(!m)r
 addEventListener("hashchange",()=>{if(fromHash())render()});
 if(!fromHash()&&S.view==="league"&&S.lgcur&&!S.scen)refreshLeague(S.lgcur);
 
+// ---------- Live scoreboard ----------
+// Whoever starts a game keeps score. Anyone they invite (and, in a league, their opponent)
+// can watch the score update on their own phone, but can't change it.
+var WS=null,wT=null,wBusy=false,wSent={},wInfo={},wPT=null;
+const WKEY="conquest-watch";
+const wLink=w=>`${location.origin}${location.pathname}#watch=${w.id}.${w.vkey}`;
+const wDev=()=>{let d=null;try{d=localStorage.getItem("conquest-dev");if(!d){d=rnd64(12);localStorage.setItem("conquest-dev",d)}}catch(e){}return d};
+const wState=g=>({r:g.r,cur:g.cur});
+function watchSoon(){clearTimeout(wT);wT=setTimeout(watchPush,400)}
+async function watchPush(){if(wBusy){watchSoon();return}
+  for(const id of Object.keys(S.games)){const g=S.games[id];if(!g||!g.watch)continue;const w=g.watch,st=JSON.stringify(wState(g));if(wSent[w.id]===st)continue;
+    wBusy=true;
+    try{const x=await api({action:"watch_push",id:w.id,wkey:w.wkey,state:wState(g)});wSent[w.id]=st;wInfo[w.id]={n:x.viewers,rev:x.rev}}
+    catch(e){if(e.status===404||e.status===409){if(g.watch===w){delete g.watch;save();toast("The live scoreboard has ended.");if(S.scen)render()}}
+      else{wInfo[w.id]={...wInfo[w.id],err:1};clearTimeout(wT);wT=setTimeout(watchPush,5000)}}
+    finally{wBusy=false}
+    updWbar()}}
+// Keep the "watching" count fresh, and resend anything that didn't get through.
+setInterval(async()=>{if(document.visibilityState!=="visible"||!S.scen)return;const g=G();if(!g||!g.watch)return;const w=g.watch;
+  if(wSent[w.id]!==JSON.stringify(wState(g))){watchPush();return}
+  try{const x=await api({action:"watch_pull",id:w.id,key:w.wkey,since:wInfo[w.id]&&wInfo[w.id].rev});wInfo[w.id]={n:x.viewers,rev:x.rev};
+    if(x.final&&g.watch===w){delete g.watch;save();render()}}catch(e){}
+  updWbar()},15000);
+function updWbar(){const g=S.scen&&G(),w=g&&g.watch,el=$("wbar");el.hidden=!w;$("wgo").hidden=!!w;if(!w)return;
+  const i=wInfo[w.id]||{};$("wbd").classList.toggle("off",!!i.err);
+  $("wbt").textContent=i.err?"reconnecting…":i.n===undefined?"sharing":i.n?`${i.n} watching`:g.lg?"your opponent can watch from the league":"no one watching yet"}
+function watchEnd(w,t,state){wSent[w.id]=null;api({action:"watch_end",id:w.id,wkey:w.wkey,t,state}).catch(()=>{})}
+function dropWatch(g){if(g&&g.watch){watchEnd(g.watch);delete g.watch}}
+// League game: the player who starts it is the scorer. quiet: don't nag if it fails.
+async function leagueHost(g,quiet){const lg=g.lg;if(!lg)return;
+  try{const x=await api({action:"watch_league",token:lg.token,match:lg.match,start:true,state:wState(g)});
+    if(x.role==="host"&&S.games[x.scen]===g){g.watch={id:x.id,wkey:x.wkey,vkey:x.vkey};wSent[x.id]=null;save();if(S.scen)render()}
+    else if(x.role==="viewer"&&!quiet)toast(`${x.host} is already scoring this game live.`)}
+  catch(e){if(!quiet)toast("Couldn't start the live scoreboard. You can still score: try Share live scoreboard later.")}}
+function wInvite(g){const w=g.watch;if(!w)return;const link=wLink(w);
+  fdlg(`<b>Live scoreboard</b><br><small>Anyone with this link can watch the score update as you play. Only you can change it.${g.lg?" Your opponent can also open it from the league round page.":""}</small>`,
+    `<div class="lst" style="word-break:break-all">${esc(link)}</div><div class="acts"><button class="btn" id="wcp">Copy link</button>${navigator.share?'<button class="btn" id="wsh">Share</button>':""}</div>`,null,null);
+  $("wcp").onclick=async()=>{try{await navigator.clipboard.writeText(link);toast("Link copied")}catch(e){toast("Couldn't copy. Select the link above and copy it.")}};
+  if($("wsh"))$("wsh").onclick=()=>navigator.share({title:"Live Conquest score",text:`${nm(0)} v ${nm(1)}: follow the score live`,url:link}).catch(()=>{})}
+$("wgo").addEventListener("click",async()=>{const g=G(),sc=byId(S.scen),b=$("wgo");if(g.watch){wInvite(g);return}b.disabled=true;
+  try{if(g.lg){await leagueHost(g,false);if(g.watch)wInvite(g);return}
+    const x=await api({action:"watch_create",scen:sc.id,names:[nm(0),nm(1)],facs:(g.facs||[fac(0),fac(1)]).slice(),state:wState(g)});
+    g.watch={id:x.id,wkey:x.wkey,vkey:x.vkey};wSent[x.id]=JSON.stringify(wState(g));save();render();wInvite(g)}
+  catch(e){toast(e.message)}finally{b.disabled=false}});
+$("winv").addEventListener("click",()=>wInvite(G()));
+$("wstop").addEventListener("click",()=>ask("Stop sharing the live scoreboard? Anyone watching sees that it has ended. Your game carries on here.",()=>{dropWatch(G());save();render();toast("Stopped sharing")},"Stop sharing"));
+
+// Watching someone else's game
+function openWatch(id,key){clearTimeout(wPT);wPT=null;WS={id,key,since:-1,d:null,follow:true,cur:0,at:0};try{localStorage.setItem(WKEY,JSON.stringify({id,key}))}catch(e){}
+  S.scen=null;S.view="watch";save();render();scrollTo(0,0);wPoll()}
+function closeWatch(){WS=null;clearTimeout(wPT);try{localStorage.removeItem(WKEY)}catch(e){}}
+async function wPoll(){clearTimeout(wPT);wPT=null;const ws=WS;if(!ws||ws.run||S.view!=="watch"||S.scen)return;
+  if(document.visibilityState!=="visible"){wPT=setTimeout(wPoll,3000);return}
+  let wait=1500;ws.run=true;
+  try{const x=await api({action:"watch_pull",id:ws.id,key:ws.key,since:ws.since,dev:wDev()});if(WS!==ws)return;
+    ws.err=null;if(x.state){ws.d={...x};ws.since=x.rev;ws.at=Date.now()}else Object.assign(ws.d,{viewers:x.viewers,final:x.final,stale:x.stale});
+    if(x.final)wait=0}
+  catch(e){if(e.status===404){ws.err=e.message;ws.dead=true;wait=0}else{ws.err="Reconnecting…";wait=5000}}
+  finally{ws.run=false}
+  if(WS!==ws)return;
+  if(wait)wPT=setTimeout(wPoll,wait);
+  if(S.view==="watch"&&!S.scen)render()}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&WS&&S.view==="watch")wPoll()});
+const wAgo=ms=>{const s=Math.round(ms/1000);return s<10?"just now":s<60?`${s}s ago`:s<3600?`${Math.floor(s/60)} min ago`:`${Math.floor(s/3600)} h ago`};
+function renderWatch(){const d=WS.d,sc=d&&byId(d.scen);
+  if(!WS.run&&!wPT&&!WS.dead&&!(d&&d.final))wPT=setTimeout(wPoll,0); // e.g. back on this screen with the back button
+  show("watch",sc?sc.name:"Live scoreboard",d?`${d.names[0]} v ${d.names[1]} · watching live`:"Watching live");
+  const st=$("wst");st.classList.remove("fin");$("wbody").hidden=!sc;
+  if(!d||!sc){st.innerHTML=`<span>${esc(WS.err||(d?"This game's scenario isn't in this version of the app. Update the app to watch it.":"Connecting to the live scoreboard…"))}</span>`;
+    ["wpn0","wpn1","wpf0","wpf1","wleadt","wsub"].forEach(x=>$(x).textContent="");$("wt0").textContent=$("wt1").textContent="–";return}
+  const g={r:d.state.r,cur:d.state.cur};NMO=d.names.map((n,p)=>(n||"").trim()||`Player ${p+1}`);
+  try{
+    if(WS.follow)WS.cur=g.cur;const i=Math.max(0,Math.min(9,WS.cur)),t=totals(sc,g),pl=played(g);
+    [0,1].forEach(p=>{$("wpn"+p).textContent=nm(p);const f=(d.facs||[])[p]||"";$("wpf"+p).textContent=f;$("wpf"+p).hidden=!f;$("wt"+p).textContent=t[p]});
+    const sum=t[0]+t[1],sh=sum?t[0]/sum:.5,lead=t[0]===t[1]?-1:t[0]>t[1]?0:1;$("wl1").style.width=sh*100+"%";$("wl2").style.width=(1-sh)*100+"%";
+    $("wleadt").innerHTML=lead<0?"Scores level":`<b>${esc(nm(lead))}</b> ${d.final&&d.final.t?"won":"leads"} by ${Math.abs(t[0]-t[1])} VP`;
+    $("wrt").textContent=`Round ${i+1}`;$("wrs").textContent=i===g.cur||d.final?"of 10":`live: round ${g.cur+1}`;
+    $("wsub").textContent=sc.priority?`Priority: ${sc.zones[prio(i)].n} zone`:"";
+    const F=d.final,ws=WS;
+    if(F&&F.t){st.classList.add("fin");const saved=S.history.some(h=>h.w===ws.id);
+      st.innerHTML=`<span><b>Final score: ${esc(nm(0))} ${F.t[0]} – ${F.t[1]} ${esc(nm(1))}.</b> The game is over.${d.league?" The result goes to the league for confirmation.":""}</span>${saved?'<span class="chip">In your History</span>':'<button class="sbtn" id="wsave">Save to my History</button>'}`}
+    else if(F)st.innerHTML=`<span><i class="wdot off"></i>The scorer stopped sharing this scoreboard.</span>`;
+    else st.innerHTML=`<span><i class="wdot${ws.err||d.stale?" off":""}"></i>${ws.err?esc(ws.err):d.stale?"No updates for a while.":`Live · updated ${wAgo(Date.now()-ws.at)}`}${d.viewers>1?` · ${d.viewers} watching`:""}</span>${ws.follow?"":'<button class="sbtn" id="wfol">Follow live</button>'}`;
+    $("wrounds").innerHTML=g.r.map((_,k)=>{let x="";if(pl[k]){const a=score(sc,g,k,0).tot,b=score(sc,g,k,1).tot;x=`<i class="w${a>b?1:b>a?2:0}"></i>`}
+      return `<button class="${k===i?"on":""}" data-k="${k}" aria-label="Round ${k+1}${k===g.cur&&!F?", being played":""}">${k+1}${x}</button>`}).join("");
+    $("wboard").style.cssText=boardStyle(sc);$("wboard").classList.toggle("sq",sc.w===sc.h);$("wboard").innerHTML=boardHTML(sc,g,i,false);
+    const A=score(sc,g,i,0),B=score(sc,g,i,1),cell=(l,p)=>`<td class="c${p+1}${l.v?"":" z0"}">${l.c?`<small>${l.c}×</small>`:""}${l.v}</td>`;
+    $("wbdh").textContent=`Victory points, round ${i+1}`;
+    $("wbdt").innerHTML=`<thead><tr><th>VP this round</th><th class="pc1 c1">${esc(nm(0))}</th><th class="pc2 c2">${esc(nm(1))}</th></tr></thead><tbody>${A.L.map((l,k)=>`<tr><td>${esc(l.g)}<small class="rate">${esc(l.r)}</small></td>${cell(l,0)}${cell(B.L[k],1)}</tr>`).join("")}</tbody><tfoot><tr><td>Round ${i+1} total</td><td class="c1">${A.tot}</td><td class="c2">${B.tot}</td></tr></tfoot>`;
+    $("whh").innerHTML=`<tr><th>Rd</th><th>${esc(nm(0))}</th><th>${esc(nm(1))}</th></tr>`;
+    $("whist").innerHTML=g.r.map((_,k)=>`<tr class="${k===i?"cur":""}" data-k="${k}"><td>${k+1}</td><td>${score(sc,g,k,0).tot}</td><td>${score(sc,g,k,1).tot}</td></tr>`).join("");
+    $("whf").innerHTML=`<tr><td>Total</td><td>${t[0]}</td><td>${t[1]}</td></tr>`}
+  catch(e){$("wbody").hidden=true;st.innerHTML="<span>Couldn't show this scoreboard. Update the app and try again.</span>"}
+  finally{NMO=null}}
+const wPick=k=>{if(!WS||!WS.d)return;WS.follow=k===WS.d.state.cur&&!WS.d.final;WS.cur=k;render()};
+$("wrounds").addEventListener("click",e=>{const b=e.target.closest("button");if(b)wPick(+b.dataset.k)});
+$("whist").addEventListener("click",e=>{const r=e.target.closest("tr[data-k]");if(r)wPick(+r.dataset.k)});
+$("wst").addEventListener("click",e=>{if(!WS||!WS.d)return;
+  if(e.target.id==="wfol"){WS.follow=true;render()}
+  if(e.target.id==="wsave"){const d=WS.d,F=d.final;if(!F||!F.t||S.history.some(h=>h.w===WS.id))return;
+    S.history.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:F.at||new Date().toISOString(),scen:d.scen,names:d.names.slice(),facs:(d.facs||["",""]).slice(),t:F.t.slice(),r:clone(d.state.r),notes:"",tags:[],w:WS.id});
+    save();render();toast("Saved to your History")}});
+$("wclose").addEventListener("click",()=>{closeWatch();navBack({v:"home"},()=>go("home"))});
+// links: #watch=ID.KEY
+function watchHash(h){const m=(typeof h==="string"?h:location.hash).match(/watch=([\w-]{8,24})\.([\w-]{16,48})/);if(!m)return false;
+  history.replaceState(history.state,"",location.pathname+location.search);openWatch(m[1],m[2]);return true}
+addEventListener("hashchange",()=>watchHash());
+if(/watch=/.test(location.hash)){const h=location.hash;setTimeout(()=>watchHash(h),0)} // after the app has finished starting
+else if(S.view==="watch"&&!S.scen){let o=null;try{o=JSON.parse(localStorage.getItem(WKEY))}catch(e){}
+  if(o&&o.id&&o.key){WS={id:o.id,key:o.key,since:-1,d:null,follow:true,cur:0,at:0};setTimeout(wPoll,0)}else S.view="home"}
+
 // ---------- Phone back button: step back through screens ----------
 // Each screen change adds a browser history entry, so the system back button (and
 // back gestures) returns to the previous screen, and closes an open dialog first,
 // instead of leaving the app.
-const navKey=()=>S.scen?{v:"game",scen:S.scen}:{v:S.view||"home",lg:S.view==="league"?S.lgcur:null,rnd:S.view==="league"?lgRnd:null};
+const navKey=()=>S.scen?{v:"game",scen:S.scen}:S.view==="watch"?{v:"watch"}:{v:S.view||"home",lg:S.view==="league"?S.lgcur:null,rnd:S.view==="league"?lgRnd:null};
 const sameNav=(a,b)=>!!a&&!!b&&a.v===b.v&&(a.scen||null)===(b.scen||null)&&(a.lg||null)===(b.lg||null)&&(a.rnd??null)===(b.rnd??null);
 const navURL=()=>location.pathname+location.search;
 let navPop=false,navStack=[];
@@ -2308,6 +2474,7 @@ addEventListener("popstate",e=>{
   try{
     if(st.v==="game"){if(S.games[st.scen]&&byId(st.scen))continueGame(st.scen);else{S.scen=null;S.view="home";save();render()}}
     else{S.scen=null;S.view=st.v;
+      if(st.v==="watch"&&!WS)S.view="home";
       if(st.v==="league"){if(st.lg&&S.leagues.some(l=>l.token===st.lg)){if(S.lgcur!==st.lg){S.lgcur=st.lg;lgErr=null;refreshLeague(st.lg)}lgRnd=st.rnd??null}else S.view="home"}
       save();render()}
     scrollTo(0,0)}

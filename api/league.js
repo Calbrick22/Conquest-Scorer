@@ -48,7 +48,12 @@ CREATE INDEX IF NOT EXISTS cl_players_league ON cl_players(league_id);
 CREATE INDEX IF NOT EXISTS cl_matches_league ON cl_matches(league_id);
 ALTER TABLE cl_leagues ADD COLUMN IF NOT EXISTS per_game boolean NOT NULL DEFAULT false;
 ALTER TABLE cl_matches ADD COLUMN IF NOT EXISTS scenario text;
-DROP TABLE IF EXISTS cl_live_ops, cl_live;`;
+DROP TABLE IF EXISTS cl_live_ops, cl_live;
+CREATE TABLE IF NOT EXISTS cl_watch(
+  id text PRIMARY KEY, wkey text NOT NULL, hkey text, vkey text NOT NULL, scen text NOT NULL, names jsonb NOT NULL, facs jsonb NOT NULL,
+  state jsonb NOT NULL, rev int NOT NULL DEFAULT 0, league_id text REFERENCES cl_leagues(id) ON DELETE CASCADE, match_id text, host text,
+  viewers jsonb NOT NULL DEFAULT '[]', final jsonb, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS cl_watch_match ON cl_watch(match_id) WHERE final IS NULL;`;
 // Two fresh server copies can race to create the tables just after a deploy: retry once.
 const ensure = () => ready || (ready = q(SCHEMA).catch(() => new Promise(ok => setTimeout(ok, 300)).then(() => q(SCHEMA))).catch(e => { ready = null; throw e; }));
 
@@ -131,12 +136,14 @@ async function view(tok) {
     q("SELECT id,name,faction,token,seat FROM cl_players WHERE league_id=$1 ORDER BY seat", [league.id]),
     q("SELECT n,scenario FROM cl_rounds WHERE league_id=$1 ORDER BY n", [league.id]),
     q("SELECT * FROM cl_matches WHERE league_id=$1 ORDER BY round,id", [league.id])]);
+  const lv = await q(`SELECT match_id, host FROM cl_watch WHERE league_id=$1 AND final IS NULL AND updated_at > now() - interval '${WATCH_IDLE}'`, [league.id]);
+  const liveM = new Map(lv.rows.map(x => [x.match_id, x.host]));
   const matches = ms.rows.map(m => {
     const mine = me && (m.p1 === me || m.p2 === me), side = mine ? (m.p1 === me ? 1 : 2) : 0;
     const l1 = !!m.list1_at, l2 = !!m.list2_at, both = l1 && l2;
     const out = { id: m.id, round: m.round, p1: m.p1, p2: m.p2, status: m.status, t: m.t1 == null ? null : [m.t1, m.t2],
       submittedBy: m.submitted_by, submittedAt: m.submitted_at, confirmedAt: m.confirmed_at, note: m.note,
-      result: m.status === "open" ? null : m.result, lists: { locked: [l1, l2] }, scenario: m.scenario || null };
+      result: m.status === "open" ? null : m.result, lists: { locked: [l1, l2] }, scenario: m.scenario || null, live: m.status === "open" && liveM.get(m.id) || null };
     if (side) out.lists.mine = side === 1 ? m.list1 : m.list2;
     if (both && (side || role === "admin")) out.lists.text = [m.list1, m.list2];
     return out;
@@ -179,6 +186,31 @@ async function matchScenario(league, m) {
   return rd.rows[0] && rd.rows[0].scenario;
 }
 // Draw a scenario for a match from the league's pool, preferring ones neither player has had yet.
+// ---------- live scoreboard: one scorer, anyone with the watch link can follow ----------
+// The scorer's phone sends the whole scoreboard after each change; viewers fetch it when it
+// changes. Only the scorer (who holds the write key) can change it.
+const WATCH_IDLE = "6 hours", W_ID = /^[\w-]{8,24}$/, W_KEY = /^[\w-]{16,48}$/;
+const wsha = s => crypto.createHash("sha256").update(String(s)).digest("hex");
+function wState(st) {
+  if (!st || typeof st !== "object" || !Array.isArray(st.r) || st.r.length !== 10 || !Number.isInteger(st.cur) || st.cur < 0 || st.cur > 9) fail(400, "That scoreboard isn't valid.");
+  st.r.forEach(r => { if (!r || typeof r !== "object" || !Array.isArray(r.z) || !Array.isArray(r.c) || r.c.length !== 2) fail(400, "That scoreboard isn't valid."); });
+  const out = { r: st.r, cur: st.cur };
+  if (JSON.stringify(out).length > 40000) fail(413, "That scoreboard is too large.");
+  return out;
+}
+async function wGet(b, write) {
+  if (!W_ID.test(b.id || "") || !W_KEY.test((write ? b.wkey : b.key) || "")) fail(404, "This live scoreboard link isn't valid.");
+  const W = (await q("SELECT * FROM cl_watch WHERE id=$1", [b.id])).rows[0];
+  const k = write ? b.wkey : b.key;
+  const okW = W && crypto.timingSafeEqual(Buffer.from(W.wkey), Buffer.from(wsha(k)));
+  const okV = W && !write && k.length === W.vkey.length && crypto.timingSafeEqual(Buffer.from(W.vkey), Buffer.from(k));
+  if (!okW && !okV) fail(404, "This live scoreboard has ended or the link isn't valid.");
+  return W;
+}
+async function liveBusy(matchId) {
+  const r = await q(`SELECT 1 FROM cl_watch WHERE match_id=$1 AND final IS NULL AND rev>0 AND updated_at > now() - interval '${WATCH_IDLE}' LIMIT 1`, [matchId]);
+  if (r.rows[0]) fail(409, "This game is being scored live right now, so its scenario can't change.");
+}
 async function drawFor(league, m, avoid) {
   const pool = league.scenarios.filter(s => SCENARIOS.includes(s));
   const r = await q(`SELECT COALESCE(m.scenario, CASE WHEN l.per_game AND m.status='open' THEN NULL ELSE r.scenario END) AS sc FROM cl_matches m
@@ -277,6 +309,7 @@ const ACTIONS = {
     const { m, league } = await adminMatch(b);
     const t = Array.isArray(b.t) ? b.t : []; int(t[0], 0, 999, "Score"); int(t[1], 0, 999, "Score");
     const keep = m.result && m.t1 === t[0] && m.t2 === t[1];
+    await q(`UPDATE cl_watch SET final=$2 WHERE match_id=$1 AND final IS NULL`, [m.id, JSON.stringify({ ended: true, at: new Date().toISOString() })]);
     await q("UPDATE cl_matches SET status='confirmed',t1=$2,t2=$3,result=$4,submitted_by='admin',submitted_at=COALESCE(submitted_at,now()),confirmed_at=now(),note=NULL WHERE id=$1",
       [m.id, t[0], t[1], keep ? JSON.stringify(m.result) : null]);
     const N = await names(league.id);
@@ -286,6 +319,7 @@ const ACTIONS = {
 
   async reset_match(b) {
     const { m, league } = await adminMatch(b);
+    await q(`UPDATE cl_watch SET final=$2 WHERE match_id=$1 AND final IS NULL`, [m.id, JSON.stringify({ ended: true, at: new Date().toISOString() })]);
     await q(`UPDATE cl_matches SET status='open',t1=NULL,t2=NULL,result=NULL,submitted_by=NULL,submitted_at=NULL,confirmed_at=NULL,note=NULL
       ${b.lists ? ",list1=NULL,list1_at=NULL,list2=NULL,list2_at=NULL" : ""} WHERE id=$1`, [m.id]);
     const N = await names(league.id);
@@ -316,6 +350,7 @@ const ACTIONS = {
     const admin = who.role === "admin";
     if (!admin && m.p1 !== who.me && m.p2 !== who.me) fail(403, "That isn't one of your matches.");
     if (m.status !== "open") fail(409, "A result has already been sent for this game, so its scenario can't change.");
+    await liveBusy(m.id);
     const cur = await matchScenario(league, m), sc = await drawFor(league, m, cur);
     const u = await q("UPDATE cl_matches SET scenario=$2 WHERE id=$1 AND status='open'", [m.id, sc]);
     if (u.rowCount) {
@@ -335,6 +370,7 @@ const ACTIONS = {
     if (!SCENARIOS.includes(b.scenario) || !allowed.has(b.scenario)) fail(400, "That scenario isn't one of this league's.");
     if (m.status !== "open") fail(409, "A result has already been sent for this game, so its scenario can't change.");
     if (b.scenario === cur) return view(b.token);
+    await liveBusy(m.id);
     const u = await q("UPDATE cl_matches SET scenario=$2 WHERE id=$1 AND status='open'", [m.id, b.scenario]);
     if (u.rowCount) {
       const N = await names(league.id);
@@ -367,6 +403,66 @@ const ACTIONS = {
     if (on) await notify(league.id, (await q("SELECT id FROM cl_players WHERE league_id=$1", [league.id])).rows.map(p => p.id),
       { title: league.name, body: "Scenarios are now drawn at random for each game. Draw yours from the league before you play.", tag: "mode" });
     return view(b.token);
+  },
+
+  // Share a friendly game's scoreboard: returns a write key (the scorer's) and a view key (for the link).
+  async watch_create(b) {
+    if (!SCENARIOS.includes(b.scen)) fail(400, "Unknown scenario.");
+    const names = [0, 1].map(i => str((b.names || [])[i], 20, "Name")), facs = [0, 1].map(i => str((b.facs || [])[i], 28, "Faction"));
+    const st = wState(b.state), id = crypto.randomBytes(9).toString("base64url"), wkey = token(), vkey = token();
+    await q("INSERT INTO cl_watch(id,wkey,vkey,scen,names,facs,state) VALUES($1,$2,$3,$4,$5,$6,$7)", [id, wsha(wkey), vkey, b.scen, JSON.stringify(names), JSON.stringify(facs), JSON.stringify(st)]);
+    return { id, wkey, vkey };
+  },
+
+  // League game: the first player to start it is the scorer; the other gets a view key.
+  // Without start, it only looks for a game already being scored.
+  async watch_league(b) {
+    const { m, me, league } = await myMatch(b);
+    const ex = (await q(`SELECT * FROM cl_watch WHERE match_id=$1 AND final IS NULL AND updated_at > now() - interval '${WATCH_IDLE}' ORDER BY created_at DESC LIMIT 1`, [m.id])).rows[0];
+    const N = await names(league.id);
+    if (ex) return ex.host === me ? { role: "host", id: ex.id, wkey: ex.hkey, vkey: ex.vkey, scen: ex.scen } : { role: "viewer", id: ex.id, vkey: ex.vkey, host: N[ex.host], scen: ex.scen };
+    if (!b.start) return { role: null };
+    if (m.status !== "open") fail(409, "A result has already been sent for this game.");
+    const sc = await matchScenario(league, m);
+    if (!sc) fail(409, "Choose this game's scenario first.");
+    if (b.scen && b.scen !== sc) fail(409, "This game is being played on a different scenario. Refresh the league and try again.");
+    const pl = (await q("SELECT id,name,faction FROM cl_players WHERE id = ANY($1)", [[m.p1, m.p2]])).rows, P = Object.fromEntries(pl.map(p => [p.id, p]));
+    const st = wState(b.state), id = crypto.randomBytes(9).toString("base64url"), wkey = token(), vkey = token();
+    await q("INSERT INTO cl_watch(id,wkey,hkey,vkey,scen,names,facs,state,league_id,match_id,host) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",
+      [id, wsha(wkey), wkey, vkey, sc, JSON.stringify([P[m.p1].name, P[m.p2].name]), JSON.stringify([P[m.p1].faction, P[m.p2].faction]), JSON.stringify(st), league.id, m.id, me]);
+    await notify(league.id, [m.p1 === me ? m.p2 : m.p1], { title: league.name, body: `${N[me]} is scoring your round ${m.round} game (${NAMES[sc]}) live. Open the round and tap Watch live to follow the score.`, tag: "w" + m.id });
+    return { role: "host", id, wkey, vkey, scen: sc };
+  },
+
+  async watch_push(b) {
+    const st = wState(b.state);
+    const W = await wGet(b, true);
+    if (W.final) fail(409, "This live scoreboard has ended.");
+    const r = await q("UPDATE cl_watch SET state=$2, rev=rev+1, updated_at=now() WHERE id=$1 AND final IS NULL RETURNING rev, jsonb_array_length(viewers) AS v", [W.id, JSON.stringify(st)]);
+    if (!r.rows[0]) fail(409, "This live scoreboard has ended.");
+    return { rev: r.rows[0].rev, viewers: r.rows[0].v };
+  },
+
+  async watch_pull(b) {
+    const W = await wGet(b, false);
+    if (/^[\w-]{6,24}$/.test(b.dev || "") && !(W.viewers || []).includes(b.dev) && (W.viewers || []).length < 30) {
+      await q("UPDATE cl_watch SET viewers = viewers || $2::jsonb WHERE id=$1 AND NOT viewers ? $3", [W.id, JSON.stringify([b.dev]), b.dev]);
+      W.viewers = [...(W.viewers || []), b.dev];
+    }
+    const since = Number.isInteger(b.since) ? b.since : -1;
+    const out = { rev: W.rev, viewers: (W.viewers || []).length, final: W.final || null, updated: W.updated_at, stale: !W.final && Date.now() - new Date(W.updated_at) > 6 * 3600e3 };
+    if (W.rev !== since) Object.assign(out, { state: W.state, scen: W.scen, names: W.names, facs: W.facs, league: !!W.match_id });
+    return out;
+  },
+
+  // The scorer finished (with the final score) or stopped sharing.
+  async watch_end(b) {
+    const W = await wGet(b, true);
+    const t = Array.isArray(b.t) && b.t.length === 2 && b.t.every(x => Number.isInteger(x) && x >= 0 && x <= 999) ? b.t : null;
+    const final = t ? { t, at: new Date().toISOString() } : { ended: true, at: new Date().toISOString() };
+    if (t && b.state) await q("UPDATE cl_watch SET state=$2, rev=rev+1 WHERE id=$1 AND final IS NULL", [W.id, JSON.stringify(wState(b.state))]);
+    await q("UPDATE cl_watch SET final=$2, updated_at=now() WHERE id=$1 AND final IS NULL", [W.id, JSON.stringify(final)]);
+    return { ok: true };
   },
 
   async push_key() { return { key: (await vapid()).publicKey }; },
