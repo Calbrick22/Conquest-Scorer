@@ -47,7 +47,17 @@ CREATE INDEX IF NOT EXISTS cl_push_league ON cl_push(league_id);
 CREATE INDEX IF NOT EXISTS cl_players_league ON cl_players(league_id);
 CREATE INDEX IF NOT EXISTS cl_matches_league ON cl_matches(league_id);
 ALTER TABLE cl_leagues ADD COLUMN IF NOT EXISTS per_game boolean NOT NULL DEFAULT false;
-ALTER TABLE cl_matches ADD COLUMN IF NOT EXISTS scenario text;`;
+ALTER TABLE cl_matches ADD COLUMN IF NOT EXISTS scenario text;
+CREATE TABLE IF NOT EXISTS cl_live(
+  id text PRIMARY KEY, key text NOT NULL, scen text NOT NULL, names jsonb NOT NULL, facs jsonb NOT NULL, base jsonb NOT NULL,
+  league_id text REFERENCES cl_leagues(id) ON DELETE CASCADE, match_id text, seq int NOT NULL DEFAULT 0,
+  devs jsonb NOT NULL DEFAULT '[]', players jsonb NOT NULL DEFAULT '[]', final jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS cl_live_match ON cl_live(match_id) WHERE final IS NULL;
+CREATE TABLE IF NOT EXISTS cl_live_ops(
+  live text NOT NULL REFERENCES cl_live(id) ON DELETE CASCADE, n int NOT NULL, cid text NOT NULL, op jsonb NOT NULL,
+  at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(live, n), UNIQUE(live, cid));
+ALTER TABLE cl_live ADD COLUMN IF NOT EXISTS lkey text;`;
 const ensure = () => ready || (ready = q(SCHEMA).catch(e => { ready = null; throw e; }));
 
 class Fail extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -129,12 +139,14 @@ async function view(tok) {
     q("SELECT id,name,faction,token,seat FROM cl_players WHERE league_id=$1 ORDER BY seat", [league.id]),
     q("SELECT n,scenario FROM cl_rounds WHERE league_id=$1 ORDER BY n", [league.id]),
     q("SELECT * FROM cl_matches WHERE league_id=$1 ORDER BY round,id", [league.id])]);
+  const lv = await q("SELECT match_id FROM cl_live WHERE league_id=$1 AND final IS NULL AND updated_at > now() - interval '2 days'", [league.id]);
+  const liveM = new Set(lv.rows.map(x => x.match_id));
   const matches = ms.rows.map(m => {
     const mine = me && (m.p1 === me || m.p2 === me), side = mine ? (m.p1 === me ? 1 : 2) : 0;
     const l1 = !!m.list1_at, l2 = !!m.list2_at, both = l1 && l2;
     const out = { id: m.id, round: m.round, p1: m.p1, p2: m.p2, status: m.status, t: m.t1 == null ? null : [m.t1, m.t2],
       submittedBy: m.submitted_by, submittedAt: m.submitted_at, confirmedAt: m.confirmed_at, note: m.note,
-      result: m.status === "open" ? null : m.result, lists: { locked: [l1, l2] }, scenario: m.scenario || null };
+      result: m.status === "open" ? null : m.result, lists: { locked: [l1, l2] }, scenario: m.scenario || null, live: m.status === "open" && liveM.has(m.id) };
     if (side) out.lists.mine = side === 1 ? m.list1 : m.list2;
     if (both && (side || role === "admin")) out.lists.text = [m.list1, m.list2];
     return out;
@@ -177,6 +189,10 @@ async function matchScenario(league, m) {
   return rd.rows[0] && rd.rows[0].scenario;
 }
 // Draw a scenario for a match from the league's pool, preferring ones neither player has had yet.
+async function liveBusy(matchId) {
+  const r = await q("SELECT 1 FROM cl_live WHERE match_id=$1 AND final IS NULL AND seq>0 AND updated_at > now() - interval '2 days' LIMIT 1", [matchId]);
+  if (r.rows[0]) fail(409, "A live game is under way for this match, so its scenario can't change. Finish or stop it first.");
+}
 async function drawFor(league, m, avoid) {
   const pool = league.scenarios.filter(s => SCENARIOS.includes(s));
   const r = await q(`SELECT COALESCE(m.scenario, CASE WHEN l.per_game AND m.status='open' THEN NULL ELSE r.scenario END) AS sc FROM cl_matches m
@@ -188,6 +204,53 @@ async function drawFor(league, m, avoid) {
   cands = cands.filter(s => (used[s] || 0) === least);
   return cands[crypto.randomInt(cands.length)];
 }
+
+// ---------- live scoring: two phones scoring one game ----------
+// Each tap is sent as a small operation; the server numbers them in one order and every
+// phone rebuilds the scoreboard from the starting board plus the operations in that order.
+// Adding to a counter is an operation of its own, so two taps at the same moment both count.
+const LIVE_ID = /^[\w-]{8,24}$/, LIVE_KEY = /^[\w-]{16,48}$/, CID = /^[\w-]{4,24}$/, MAX_LIVE_OPS = 5000;
+function liveBase(base) {
+  if (!Array.isArray(base) || base.length !== 10 || JSON.stringify(base).length > 30000) fail(400, "That game board isn't valid.");
+  base.forEach(r => { if (!r || typeof r !== "object" || !Array.isArray(r.z) || !Array.isArray(r.c) || r.c.length !== 2) fail(400, "That game board isn't valid."); });
+  return base;
+}
+function liveOp(o) {
+  const op = o && o.op;
+  if (!o || !CID.test(o.cid || "") || !op || typeof op !== "object" || Array.isArray(op)) fail(400, "Bad live change.");
+  if (!["z", "m", "pk", "ca", "cs", "u"].includes(op.t) || JSON.stringify(op).length > 240) fail(400, "Bad live change.");
+  const clean = { t: op.t, w: String(op.w || "").slice(0, 24) };
+  if (op.t === "u") { if (!CID.test(op.u || "")) fail(400, "Bad live change."); clean.u = op.u; return clean; }
+  const n = (v, lo, hi) => { if (!Number.isInteger(v) || v < lo || v > hi) fail(400, "Bad live change."); return v; };
+  clean.i = n(op.i, 0, 9);
+  if (op.t === "z" || op.t === "m") { clean.j = n(op.j, 0, 40); clean.v = n(op.v, 0, 9); }
+  if (op.t === "pk") { clean.p = n(op.p, 0, 1); clean.v = n(op.v, -1, 40); }
+  if (op.t === "ca" || op.t === "cs") { clean.p = n(op.p, 0, 1); if (!/^\w{1,24}$/.test(op.k || "")) fail(400, "Bad live change."); clean.k = op.k;
+    if (op.t === "ca") clean.x = n(op.x, -20, 20); else clean.v = n(op.v, 0, 99); }
+  return clean;
+}
+async function liveGet(b, lock, c) {
+  if (!LIVE_ID.test(b.id || "") || !LIVE_KEY.test(b.key || "")) fail(404, "This live game link isn't valid.");
+  const r = await (c || db()).query(`SELECT * FROM cl_live WHERE id=$1${lock ? " FOR UPDATE" : ""}`, [b.id]);
+  const L = r.rows[0];
+  if (!L || !crypto.timingSafeEqual(Buffer.from(L.key), Buffer.from(sha(b.key)))) fail(404, "This live game has ended or the link isn't valid.");
+  return L;
+}
+const sha = s => crypto.createHash("sha256").update(String(s)).digest("hex");
+const liveMeta = L => ({ id: L.id, scen: L.scen, names: L.names, facs: L.facs, base: L.base, match: L.match_id || null, devs: (L.devs || []).length, final: L.final || null });
+async function livePull(L, since, withMeta) {
+  const r = await q("SELECT n, cid, op FROM cl_live_ops WHERE live=$1 AND n>$2 ORDER BY n LIMIT 500", [L.id, since]);
+  const out = { ops: r.rows.map(x => ({ n: x.n, c: x.cid, ...x.op })), seq: L.seq, devs: (L.devs || []).length, final: L.final || null };
+  out.more = r.rows.length === 500;
+  if (withMeta) out.meta = liveMeta(L);
+  return out;
+}
+async function liveSeen(L, dev) {
+  if (!/^[\w-]{6,24}$/.test(dev || "") || (L.devs || []).includes(dev) || (L.devs || []).length >= 8) return;
+  await q("UPDATE cl_live SET devs = devs || $2::jsonb WHERE id=$1 AND NOT devs ? $3", [L.id, JSON.stringify([dev]), dev]);
+  L.devs = [...(L.devs || []), dev];
+}
+const liveNew = () => ({ id: crypto.randomBytes(9).toString("base64url"), key: token() });
 
 const ACTIONS = {
   async create(b) {
@@ -275,6 +338,7 @@ const ACTIONS = {
     const { m, league } = await adminMatch(b);
     const t = Array.isArray(b.t) ? b.t : []; int(t[0], 0, 999, "Score"); int(t[1], 0, 999, "Score");
     const keep = m.result && m.t1 === t[0] && m.t2 === t[1];
+    await q("DELETE FROM cl_live WHERE match_id=$1 AND final IS NULL", [m.id]);
     await q("UPDATE cl_matches SET status='confirmed',t1=$2,t2=$3,result=$4,submitted_by='admin',submitted_at=COALESCE(submitted_at,now()),confirmed_at=now(),note=NULL WHERE id=$1",
       [m.id, t[0], t[1], keep ? JSON.stringify(m.result) : null]);
     const N = await names(league.id);
@@ -284,6 +348,7 @@ const ACTIONS = {
 
   async reset_match(b) {
     const { m, league } = await adminMatch(b);
+    await q("DELETE FROM cl_live WHERE match_id=$1", [m.id]);
     await q(`UPDATE cl_matches SET status='open',t1=NULL,t2=NULL,result=NULL,submitted_by=NULL,submitted_at=NULL,confirmed_at=NULL,note=NULL
       ${b.lists ? ",list1=NULL,list1_at=NULL,list2=NULL,list2_at=NULL" : ""} WHERE id=$1`, [m.id]);
     const N = await names(league.id);
@@ -314,6 +379,7 @@ const ACTIONS = {
     const admin = who.role === "admin";
     if (!admin && m.p1 !== who.me && m.p2 !== who.me) fail(403, "That isn't one of your matches.");
     if (m.status !== "open") fail(409, "A result has already been sent for this game, so its scenario can't change.");
+    await liveBusy(m.id);
     const cur = await matchScenario(league, m), sc = await drawFor(league, m, cur);
     const u = await q("UPDATE cl_matches SET scenario=$2 WHERE id=$1 AND status='open'", [m.id, sc]);
     if (u.rowCount) {
@@ -333,6 +399,7 @@ const ACTIONS = {
     if (!SCENARIOS.includes(b.scenario) || !allowed.has(b.scenario)) fail(400, "That scenario isn't one of this league's.");
     if (m.status !== "open") fail(409, "A result has already been sent for this game, so its scenario can't change.");
     if (b.scenario === cur) return view(b.token);
+    await liveBusy(m.id);
     const u = await q("UPDATE cl_matches SET scenario=$2 WHERE id=$1 AND status='open'", [m.id, b.scenario]);
     if (u.rowCount) {
       const N = await names(league.id);
@@ -345,6 +412,7 @@ const ACTIONS = {
     const { m, league } = await adminMatch(b);
     if (!SCENARIOS.includes(b.scenario)) fail(400, "Unknown scenario.");
     if (m.status !== "open") fail(409, "A result has already been sent for this game, so its scenario can't change.");
+    await liveBusy(m.id);
     await q("UPDATE cl_matches SET scenario=$2 WHERE id=$1", [m.id, b.scenario]);
     const N = await names(league.id);
     await notify(league.id, [m.p1, m.p2], { title: league.name, body: `The organiser set the scenario for ${N[m.p1]} v ${N[m.p2]} (round ${m.round}): ${NAMES[b.scenario]}.`, tag: "s" + m.id });
@@ -365,6 +433,94 @@ const ACTIONS = {
     if (on) await notify(league.id, (await q("SELECT id FROM cl_players WHERE league_id=$1", [league.id])).rows.map(p => p.id),
       { title: league.name, body: "Scenarios are now drawn at random for each game. Draw yours from the league before you play.", tag: "mode" });
     return view(b.token);
+  },
+
+  // A friendly game: anyone with the link (id + key) can score it.
+  async live_create(b) {
+    if (!SCENARIOS.includes(b.scen)) fail(400, "Unknown scenario.");
+    const names = [0, 1].map(i => str((b.names || [])[i], 20, "Name")), facs = [0, 1].map(i => str((b.facs || [])[i], 28, "Faction"));
+    const base = liveBase(b.base), { id, key } = liveNew();
+    await q("INSERT INTO cl_live(id,key,scen,names,facs,base,devs) VALUES($1,$2,$3,$4,$5,$6,$7)",
+      [id, sha(key), b.scen, JSON.stringify(names), JSON.stringify(facs), JSON.stringify(base), JSON.stringify(/^[\w-]{6,24}$/.test(b.dev || "") ? [b.dev] : [])]);
+    return { id, key };
+  },
+
+  // A league game: either player opens (or joins) the live game for their match with their league link.
+  async live_league(b) {
+    const { m, me, league } = await myMatch(b);
+    if (m.status !== "open") fail(409, "A result has already been sent for this game.");
+    const sc = await matchScenario(league, m);
+    if (!sc) fail(409, "Choose this game's scenario first.");
+    const ex = await q("SELECT * FROM cl_live WHERE match_id=$1 AND final IS NULL AND updated_at > now() - interval '2 days' ORDER BY created_at DESC LIMIT 1", [m.id]);
+    let L = ex.rows[0], key;
+    if (L && L.scen !== sc) { await q("DELETE FROM cl_live WHERE id=$1", [L.id]); L = null; }
+    const pl = (await q("SELECT id,name,faction FROM cl_players WHERE id = ANY($1)", [[m.p1, m.p2]])).rows, P = Object.fromEntries(pl.map(p => [p.id, p]));
+    if (!L) {
+      const base = liveBase(b.base), n = liveNew(); key = n.key;
+      // league games keep their key (like the league's own player links) so both players get the same one
+      await q("INSERT INTO cl_live(id,key,lkey,scen,names,facs,base,league_id,match_id,players) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
+        [n.id, sha(key), key, sc, JSON.stringify([P[m.p1].name, P[m.p2].name]), JSON.stringify([P[m.p1].faction, P[m.p2].faction]), JSON.stringify(base), league.id, m.id, JSON.stringify([me])]);
+      L = (await q("SELECT * FROM cl_live WHERE id=$1", [n.id])).rows[0];
+      await notify(league.id, [m.p1 === me ? m.p2 : m.p1], { title: league.name, body: `${P[me].name} started a live game for round ${m.round} (${NAMES[sc]}). Open the round and tap Join live game to score it together.`, tag: "live" + m.id });
+    } else {
+      key = L.lkey;
+      await q("UPDATE cl_live SET players = CASE WHEN players ? $2 THEN players ELSE players || $3::jsonb END WHERE id=$1", [L.id, me, JSON.stringify([me])]);
+    }
+    return { id: L.id, key, ...liveMeta(L) };
+  },
+
+  async live_pull(b) {
+    const L = await liveGet(b);
+    await liveSeen(L, b.dev);
+    return livePull(L, Number.isInteger(b.since) && b.since >= 0 ? b.since : 0, b.since === 0 || b.meta === true);
+  },
+
+  async live_push(b) {
+    const ops = Array.isArray(b.ops) ? b.ops : [];
+    if (ops.length > 50) fail(413, "Too many changes at once.");
+    const clean = ops.map(o => ({ cid: o.cid, op: liveOp(o) }));
+    const L = await tx(async c => {
+      const L = await liveGet(b, true, c);
+      if (L.final) fail(409, "This game has already been finished.");
+      if (L.seq + clean.length > MAX_LIVE_OPS) fail(413, "This live game is full.");
+      let seq = L.seq;
+      for (const o of clean) {
+        const r = await c.query("INSERT INTO cl_live_ops(live,n,cid,op) VALUES($1,$2,$3,$4) ON CONFLICT (live,cid) DO NOTHING", [L.id, seq + 1, o.cid, JSON.stringify(o.op)]);
+        if (r.rowCount) seq++;
+      }
+      await c.query("UPDATE cl_live SET seq=$2, updated_at=now() WHERE id=$1", [L.id, seq]);
+      L.seq = seq; return L;
+    });
+    await liveSeen(L, b.dev);
+    return livePull(L, Number.isInteger(b.since) && b.since >= 0 ? b.since : 0, false);
+  },
+
+  // Finish: saves the final score for both phones. For a league game it goes in as an agreed
+  // result when both players scored it together, otherwise it's sent for the opponent to confirm.
+  async live_finish(b) {
+    const t = Array.isArray(b.t) ? b.t : []; int(t[0], 0, 999, "Score"); int(t[1], 0, 999, "Score");
+    const res = b.result && typeof b.result === "object" ? b.result : {};
+    const L = await liveGet(b);
+    if (L.final) return { final: L.final, already: true };
+    let league = null, agreed = false, me = null, m = null;
+    if (L.match_id) {
+      const who = await myMatch({ token: b.token, match: L.match_id }); league = who.league; me = who.me; m = who.m;
+      if (m.status === "confirmed") fail(409, "This match already has a confirmed result.");
+      agreed = [m.p1, m.p2].every(p => (L.players || []).includes(p));
+    }
+    const result = { scen: L.scen, r: Array.isArray(res.r) ? res.r : null, names: L.names, facs: L.facs, at: typeof res.at === "string" ? res.at.slice(0, 40) : new Date().toISOString(), live: true };
+    const json = JSON.stringify(result); if (json.length > MAX_RESULT) fail(413, "That result is too large.");
+    const final = { t, by: String(b.dev || "").slice(0, 24), at: new Date().toISOString(), agreed };
+    const u = await q("UPDATE cl_live SET final=$2, updated_at=now() WHERE id=$1 AND final IS NULL", [L.id, JSON.stringify(final)]);
+    if (!u.rowCount) return { final: (await liveGet(b)).final, already: true };
+    if (m) {
+      await q(`UPDATE cl_matches SET status=$6,t1=$2,t2=$3,result=$4,submitted_by=$5,submitted_at=now(),confirmed_at=${agreed ? "now()" : "NULL"},note=NULL WHERE id=$1`,
+        [m.id, t[0], t[1], json, me, agreed ? "confirmed" : "submitted"]);
+      const N = await names(league.id);
+      await notify(league.id, [m.p1 === me ? m.p2 : m.p1], { title: league.name, body: agreed ? `Round ${m.round} finished: ${score(N, m, t)}. The result is in, agreed by both of you.` : `${N[me]} sent a result for round ${m.round}: ${score(N, m, t)}. Tap to confirm or dispute it.`, tag: "m" + m.id });
+      return { final, agreed, ...(await view(b.token)) };
+    }
+    return { final };
   },
 
   async push_key() { return { key: (await vapid()).publicKey }; },
