@@ -58,7 +58,8 @@ CREATE TABLE IF NOT EXISTS cl_live_ops(
   live text NOT NULL REFERENCES cl_live(id) ON DELETE CASCADE, n int NOT NULL, cid text NOT NULL, op jsonb NOT NULL,
   at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(live, n), UNIQUE(live, cid));
 ALTER TABLE cl_live ADD COLUMN IF NOT EXISTS lkey text;`;
-const ensure = () => ready || (ready = q(SCHEMA).catch(e => { ready = null; throw e; }));
+// Two fresh server copies can race to create the tables just after a deploy: retry once.
+const ensure = () => ready || (ready = q(SCHEMA).catch(() => new Promise(ok => setTimeout(ok, 300)).then(() => q(SCHEMA))).catch(e => { ready = null; throw e; }));
 
 class Fail extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 const fail = (status, msg) => { throw new Fail(status, msg); };
